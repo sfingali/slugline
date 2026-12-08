@@ -15,6 +15,20 @@ A zero-dependency, offline-first screenwriting engine, interactive curses TUI, a
 4. **Global `slugline` CLI**
    - Runnable from any directory on macOS via `slugline` (`edit`, `web`, `inspect`, `convert`, `report`), with zero external runtime dependencies.
 
+## DOS Ritual Mode CRT Simulator (Web GUI / Slugline.app)
+
+The `CRT:` selector in DOS Ritual Mode switches between three displays (remembered between sessions):
+
+* **CRT: OFF** — flat, razor-sharp monochrome with no optical effects.
+* **CRT: SUBTLE** — warm lifted black level, soft phosphor glow, faint raster and gentle vignette, tuned for long sessions.
+* **CRT: 1988 VGA** — a 720×400 text-mode monitor: the IBM VGA 9×16 font on an exact device-pixel grid (scaled 1×, 1.5×, 2×… to fit the window), beam-profile scanlines inside every font pixel, aperture grille, phosphor bloom and halation tuned per phosphor (P4 white, P3 amber `#FFB000`, P39 green `#33FF66`), curved recessed glass in a bezel, double-line DOS page windows, an inverse-video block cursor with phosphor-decay blink, a `File: Page: Line: Col: INS` status line and the 80-column `1SLUG 2ACTN …` key strip.
+
+`HUM:ON/OFF` adds an optional, very faint 60 Hz roll bar (disabled under *Reduce Motion*). All optical layers are `pointer-events: none`; the editable text is never transformed, so clicking, selection and typing behave exactly as in the other modes.
+
+### Font credit
+
+1988 VGA mode embeds **WebPlus IBM VGA 9x16** from *The Ultimate Oldschool PC Font Pack* by VileR (https://int10h.org/oldschool-pc-fonts/), licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The font is embedded unmodified; its licence is in `mm_next/fonts/LICENSE-OldschoolPCFontPack-CC-BY-SA-4.0.TXT`.
+
 ## Quick Start
 
 ```bash

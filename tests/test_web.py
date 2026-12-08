@@ -140,6 +140,50 @@ class WebServerTests(unittest.TestCase):
         self.assertIn("ELEMENT_NUM_MAP", html)
         self.assertIn("triggerElementKey", html)
 
+    def test_crt_v2_vga_text_mode_font_optics_and_dos_chrome(self) -> None:
+        status, _headers, raw = self._get("/")
+        self.assertEqual(status, 200)
+        html = raw.decode("utf-8")
+
+        # Embedded (offline) IBM VGA 9x16 bitmap-outline font with CC BY-SA attribution
+        self.assertIn('font-family: "SluglineVGA"', html)
+        self.assertIn("url(data:font/woff;base64,", html)
+        self.assertIn("WebPlus IBM VGA 9x16", html)
+        self.assertIn("Attribution-ShareAlike 4.0", html)
+        font_licence = Path(__file__).resolve().parents[1] / "mm_next" / "fonts" / "LICENSE-OldschoolPCFontPack-CC-BY-SA-4.0.TXT"
+        self.assertTrue(font_licence.is_file())
+
+        # Phosphor tables: P4 white, P3 amber #FFB000, P39 green #33FF66
+        self.assertIn("--ph-normal: #ffb000;", html)
+        self.assertIn("--ph-normal: #33ff66;", html)
+        for anim in ("vga-blink-p4", "vga-blink-p3", "vga-blink-p39"):
+            self.assertIn(f"@keyframes {anim}", html)
+
+        # Optical stack: separate sibling layers, all click-through
+        for layer in ("fx-halation", "fx-scan", "fx-vignette", "fx-lip", "fx-glass", "fx-flicker", "fx-hum"):
+            self.assertIn(f'class="crt-layer {layer}"', html)
+        layer_rule = html.split(".crt-layer {", 1)[1].split("}", 1)[0]
+        self.assertIn("pointer-events: none", layer_rule)
+        housing_rule = html.split("#crt-housing { ", 1)[1].split("}", 1)[0]
+        self.assertIn("pointer-events: none", housing_rule)
+        self.assertIn("mix-blend-mode: multiply", html)
+        self.assertIn("buildScanTile", html)
+        self.assertIn("layoutCrt", html)
+
+        # The old flat gradient overlays on body::before/::after are gone
+        self.assertNotIn("body.ritual-on.crt-vga::after", html)
+        self.assertNotIn("body.ritual-on.crt-subtle::after", html)
+
+        # 80x25 DOS chrome: status line, block cursor, hum toggle (persisted)
+        self.assertIn('id="dos-status"', html)
+        self.assertIn("File:", html)
+        self.assertIn("INS", html)
+        self.assertIn("vga-cursor", html)
+        self.assertIn("caret-color: transparent", html)
+        self.assertIn('id="btn-crt-hum"', html)
+        self.assertIn("slugline_crt_hum", html)
+        self.assertIn("repeat(10, calc(8 * var(--ch)))", html)
+
     def test_get_state(self) -> None:
         status, _headers, raw = self._get("/api/state")
         self.assertEqual(status, 200)

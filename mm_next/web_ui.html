@@ -567,118 +567,10 @@
      DOS RITUAL MODE — Zero-chrome 80-col CRT Phosphor Aesthetic
      ========================================================= */
   body.ritual-on {
-    --crt-fg: #f0f0f0;
-    --crt-bg: #000000;
-    --crt-dim: #8a8a8a;
-    --crt-glow: rgba(240, 240, 240, 0.22);
-    --crt-glow-strong: rgba(240, 240, 240, 0.52);
-    --crt-scan: rgba(255, 255, 255, 0.04);
-    --crt-vga-scan: rgba(0, 0, 0, 0.42);
-    --crt-vga-tint: rgba(240, 240, 240, 0.06);
     background: var(--crt-bg);
     color: var(--crt-fg);
     font-family: var(--font-script);
   }
-  body.ritual-on.theme-crt-amber {
-    --crt-fg: #ffb000;
-    --crt-bg: #0a0600;
-    --crt-dim: #9c6b00;
-    --crt-glow: rgba(255, 176, 0, 0.28);
-    --crt-glow-strong: rgba(255, 176, 0, 0.62);
-    --crt-scan: rgba(255, 176, 0, 0.045);
-    --crt-vga-scan: rgba(0, 0, 0, 0.45);
-    --crt-vga-tint: rgba(255, 176, 0, 0.07);
-  }
-  body.ritual-on.theme-crt-green {
-    --crt-fg: #33ff66;
-    --crt-bg: #000a02;
-    --crt-dim: #1d8a39;
-    --crt-glow: rgba(51, 255, 102, 0.28);
-    --crt-glow-strong: rgba(51, 255, 102, 0.62);
-    --crt-scan: rgba(51, 255, 102, 0.045);
-    --crt-vga-scan: rgba(0, 0, 0, 0.45);
-    --crt-vga-tint: rgba(51, 255, 102, 0.07);
-  }
-
-  /* CRT: SUBTLE — gentle scanlines, soft vignette, mild phosphor bloom */
-  body.ritual-on.crt-subtle::after {
-    content: "";
-    pointer-events: none;
-    position: fixed;
-    inset: 0;
-    background:
-      repeating-linear-gradient(
-        to bottom,
-        var(--crt-scan) 0px,
-        var(--crt-scan) 1px,
-        transparent 1px,
-        transparent 3px
-      ),
-      radial-gradient(ellipse at center, transparent 62%, rgba(0, 0, 0, 0.42) 100%);
-    z-index: 90;
-  }
-  body.ritual-on.crt-subtle #ritual-bar,
-  body.ritual-on.crt-subtle .page-sheet,
-  body.ritual-on.crt-subtle .block-input,
-  body.ritual-on.crt-subtle .scene-card,
-  body.ritual-on.crt-subtle #dos-fkey-bar,
-  body.ritual-on.crt-subtle footer.statusbar {
-    text-shadow: 0 0 6px var(--crt-glow);
-  }
-
-  /* CRT: 1988 VGA — authentic 80x25 DOS VGA scanlines, curved glass vignette, phosphor glow */
-  body.ritual-on.crt-vga::before {
-    content: "";
-    pointer-events: none;
-    position: fixed;
-    inset: 0;
-    background: radial-gradient(ellipse at center, transparent 52%, rgba(0, 0, 0, 0.68) 100%);
-    box-shadow: inset 0 0 80px rgba(0, 0, 0, 0.78), inset 0 0 20px var(--crt-vga-tint);
-    z-index: 91;
-  }
-  body.ritual-on.crt-vga::after {
-    content: "";
-    pointer-events: none;
-    position: fixed;
-    inset: 0;
-    background: repeating-linear-gradient(
-      to bottom,
-      var(--crt-vga-scan) 0px,
-      var(--crt-vga-scan) 2px,
-      transparent 2px,
-      transparent 4px
-    );
-    z-index: 90;
-  }
-  body.ritual-on.crt-vga,
-  body.ritual-on.crt-vga #ritual-bar,
-  body.ritual-on.crt-vga .page-sheet,
-  body.ritual-on.crt-vga .block-input,
-  body.ritual-on.crt-vga .scene-card,
-  body.ritual-on.crt-vga #dos-fkey-bar,
-  body.ritual-on.crt-vga footer.statusbar {
-    font-smooth: never;
-    -webkit-font-smoothing: none;
-    letter-spacing: 0.04em;
-    text-shadow: 0 0 2px var(--crt-fg), 0 0 9px var(--crt-glow-strong);
-  }
-  body.ritual-on.crt-vga .page-sheet {
-    width: 82ch;
-    font-size: 16px;
-    line-height: 1.42;
-    border: 2px solid var(--crt-fg);
-    box-shadow: 0 0 24px var(--crt-glow), inset 0 0 28px var(--crt-vga-tint);
-    border-radius: 6px;
-  }
-  body.ritual-on.crt-vga .block-input {
-    font-size: 16px;
-    line-height: 1.42;
-  }
-  body.ritual-on.crt-vga .block-row.is-active {
-    background: var(--crt-vga-tint);
-    outline: 1px dotted var(--crt-dim);
-  }
-
   body.ritual-on header.topbar,
   body.ritual-on .subbar,
   body.ritual-on aside.sidebar {
@@ -802,50 +694,6 @@
     background: var(--crt-fg);
     color: var(--crt-bg);
     text-shadow: none;
-  }
-
-  /* 1988 VGA classic full inverse-video DOS Function Key Strip */
-  body.ritual-on.crt-vga #dos-fkey-bar {
-    gap: 6px;
-    padding: 6px 10px;
-    border-top: 2px solid var(--crt-fg);
-    font-size: 12px;
-  }
-  body.ritual-on.crt-vga .dos-fkey {
-    border: none;
-    background: var(--crt-bg);
-    font-size: 12px;
-  }
-  body.ritual-on.crt-vga .dos-fkey .fk-num {
-    padding: 3px 4px 3px 2px;
-    color: var(--crt-fg);
-    background: var(--crt-bg);
-  }
-  body.ritual-on.crt-vga .dos-fkey .fk-lbl {
-    padding: 3px 5px;
-    background: var(--crt-fg);
-    color: var(--crt-bg);
-    text-shadow: none;
-    font-weight: 700;
-  }
-  body.ritual-on.crt-vga .dos-fkey:hover .fk-num {
-    background: var(--crt-fg);
-    color: var(--crt-bg);
-    text-shadow: none;
-  }
-  body.ritual-on.crt-vga .dos-fkey.active {
-    outline: 2px solid var(--crt-fg);
-    outline-offset: 1px;
-  }
-  body.ritual-on.crt-vga .dos-fkey.active .fk-num {
-    background: var(--crt-fg);
-    color: var(--crt-bg);
-    text-shadow: none;
-  }
-  body.ritual-on.crt-vga .dos-fkey.active .fk-lbl {
-    background: var(--crt-bg);
-    color: var(--crt-fg);
-    text-shadow: 0 0 4px var(--crt-glow-strong);
   }
 
   body.ritual-on .page-header,
@@ -1366,6 +1214,579 @@
   body.ritual-on .bd-scene-meta,
   body.ritual-on .macro-text,
   body.ritual-on .macro-key { color: var(--crt-dim); }
+  /* WebPlus IBM VGA 9x16 — outline (vector) version of the IBM VGA 9x16 text-mode
+     font by VileR, from The Ultimate Oldschool PC Font Pack (int10h.org).
+     Licensed under Creative Commons Attribution-ShareAlike 4.0 International
+     (creativecommons.org/licenses/by-sa/4.0). Embedded unmodified; licence text in
+     mm_next/fonts/LICENSE-OldschoolPCFontPack-CC-BY-SA-4.0.TXT.
+     Metrics: 1600 upm, ascent 1200 + descent 400, advance 900 => at 16px every
+     glyph is an exact 9x16 CSS-pixel cell (720x400 text mode). */
+  @font-face {
+    font-family: "SluglineVGA";
+    src: url(data:font/woff;base64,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) format("woff");
+    font-display: block;
+  }
+
+  /* =========================================================
+     CRT SIMULATOR v2 — phosphor physics, VGA text mode, monitor bezel
+     ---------------------------------------------------------
+     Three genuinely different displays (persisted in localStorage):
+       CRT: OFF      — razor-sharp flat monochrome, no optics at all.
+       CRT: SUBTLE   — soft phosphor glow, faint raster, gentle vignette.
+       CRT: 1988 VGA — 720x400 text mode: 9x16 bitmap glyphs on an exact
+                       device-pixel grid, beam-profile scanlines, aperture
+                       grille, halation, curved recessed glass in a bezel,
+                       80-column DOS chrome and an inverse block cursor.
+     Every optical layer is pointer-events:none; the editable DOM is never
+     transformed or filtered, so caret hit-testing stays exact.
+     Geometry (--px, --cell, screen rect, scan tiles) is set by layoutCrt().
+     ========================================================= */
+
+  /* Phosphor tables. --ph-normal = normal intensity, --ph-bright = DOS "high
+     intensity" attribute (hot core), --ph-rgb feeds halation/bloom. */
+  body.ritual-on {
+    --ph-rgb: 214, 224, 255;           /* P4 paper-white: blue + yellow mix, cool cast */
+    --ph-normal: #d4dae6;
+    --ph-bright: #ffffff;
+    --crt-fg: var(--ph-normal);
+    --crt-bg: #050608;
+    --bg-soft: #0c0d10;
+    --crt-dim: #747c8b;
+    --crt-glow: rgba(var(--ph-rgb), 0.22);
+    --crt-glow-strong: rgba(var(--ph-rgb), 0.5);
+    --crt-vga-tint: rgba(var(--ph-rgb), 0.06);
+    --blink-anim: vga-blink-p4;        /* P4: short persistence (~40 ms) */
+  }
+  body.ritual-on.theme-crt-amber {
+    --ph-rgb: 255, 176, 0;             /* P3 amber #FFB000 */
+    --ph-normal: #ffb000;
+    --ph-bright: #ffcc4a;
+    --crt-fg: var(--ph-normal);
+    --crt-bg: #0a0702;
+    --bg-soft: #110c04;
+    --crt-dim: #9a6a00;
+    --crt-glow: rgba(255, 176, 0, 0.26);
+    --crt-glow-strong: rgba(255, 176, 0, 0.58);
+    --crt-vga-tint: rgba(255, 176, 0, 0.07);
+    --blink-anim: vga-blink-p3;        /* P3: medium persistence (~100 ms) */
+  }
+  body.ritual-on.theme-crt-green {
+    --ph-rgb: 51, 255, 102;            /* P39 green #33FF66 */
+    --ph-normal: #33ff66;
+    --ph-bright: #b8ffcb;
+    --crt-fg: var(--ph-normal);
+    --crt-bg: #020a04;
+    --bg-soft: #06110a;
+    --crt-dim: #1b8f3c;
+    --crt-glow: rgba(51, 255, 102, 0.26);
+    --crt-glow-strong: rgba(51, 255, 102, 0.58);
+    --crt-vga-tint: rgba(51, 255, 102, 0.07);
+    --blink-anim: vga-blink-p39;       /* P39: long persistence (~150 ms) */
+  }
+
+  /* Shared: never show stock macOS select pills inside Ritual Mode */
+  body.ritual-on #ritual-bar select {
+    -webkit-appearance: none;
+    appearance: none;
+    padding: 4px 10px;
+  }
+  body.ritual-on #ritual-bar select:focus-visible,
+  body.ritual-on #ritual-bar button:focus-visible {
+    outline: 1px solid var(--crt-fg);
+    outline-offset: 1px;
+  }
+  .dos-brand, #dos-status, #btn-crt-hum { display: none; }
+  body.ritual-on.crt-subtle #btn-crt-hum,
+  body.ritual-on.crt-vga #btn-crt-hum { display: inline-block; }
+
+  /* ---------- CRT: OFF — flat, razor-sharp, zero optics ---------- */
+  body.ritual-on.crt-off #app {
+    -webkit-font-smoothing: antialiased;
+    text-shadow: none;
+  }
+
+  /* ---------- CRT: SUBTLE — the 4-hour session display ---------- */
+  body.ritual-on.crt-subtle {
+    --crt-bg: var(--bg-soft);
+    --crt-fg: color-mix(in srgb, var(--ph-normal) 88%, var(--bg-soft));
+  }
+  body.ritual-on.crt-subtle #app {
+    -webkit-font-smoothing: antialiased;
+    color: var(--crt-fg);
+    text-shadow:
+      0 0 1px rgba(var(--ph-rgb), 0.32),
+      0 0 7px rgba(var(--ph-rgb), 0.14);
+  }
+  body.ritual-on.crt-subtle .el-scene .block-input,
+  body.ritual-on.crt-subtle .el-character .block-input,
+  body.ritual-on.crt-subtle .el-transition .block-input {
+    color: color-mix(in srgb, var(--ph-bright) 85%, var(--bg-soft));
+  }
+  body.ritual-on.crt-subtle .page-sheet {
+    border-color: color-mix(in srgb, var(--crt-dim) 55%, transparent);
+  }
+  body.ritual-on.crt-subtle .block-row.is-active { background: rgba(var(--ph-rgb), 0.035); }
+  body.ritual-on.crt-subtle ::selection { background: rgba(var(--ph-rgb), 0.28); }
+
+  /* ---------- CRT: 1988 VGA — monitor housing (the room + plastic) ---------- */
+  body.ritual-on.crt-vga {
+    background:
+      radial-gradient(ellipse 90% 70% at 50% 8%, #1b1a18 0%, #0d0d0c 55%, #050505 100%);
+  }
+  body.ritual-on.crt-vga #crt-housing {
+    display: block;
+    z-index: 0;
+    left: calc(var(--scr-x) - var(--bz));
+    top: calc(var(--scr-y) - var(--bz));
+    width: calc(var(--scr-w) + 2 * var(--bz));
+    height: calc(var(--scr-h) + 2 * var(--bz) + var(--chin));
+    border-radius: calc(var(--bz) * 0.7);
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.045) 0%, transparent 9%),
+      linear-gradient(180deg, #292825 0%, #1c1b19 22%, #161513 72%, #11100f 100%);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.07),
+      inset 0 -3px 10px rgba(0, 0, 0, 0.6),
+      inset 1px 0 0 rgba(255, 255, 255, 0.03),
+      0 40px 90px rgba(0, 0, 0, 0.8),
+      0 8px 20px rgba(0, 0, 0, 0.6);
+  }
+  /* embossed model badge in the chin */
+  body.ritual-on.crt-vga #crt-housing::after {
+    content: "SLUGLINE  \00B7  VGA COLOR DISPLAY 8513";
+    position: absolute;
+    left: var(--bz);
+    bottom: calc((var(--bz) + var(--chin)) / 2 - 8px);
+    font-family: "SluglineVGA", monospace;
+    font-size: 16px;
+    line-height: 16px;
+    color: #3d3b37;
+    text-shadow: 0 1px 0 rgba(255, 255, 255, 0.05), 0 -1px 0 rgba(0, 0, 0, 0.6);
+    -webkit-font-smoothing: none;
+    white-space: nowrap;
+  }
+  /* power LED */
+  body.ritual-on.crt-vga #crt-housing::before {
+    content: "";
+    position: absolute;
+    right: calc(var(--bz) + 4px);
+    bottom: calc((var(--bz) + var(--chin)) / 2 - 3px);
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #5dff7c;
+    box-shadow: 0 0 4px #5dff7c, 0 0 10px rgba(93, 255, 124, 0.55), inset 0 -1px 1px rgba(0, 0, 0, 0.35);
+  }
+
+  /* ---------- CRT: 1988 VGA — the screen (80 x N text mode) ---------- */
+  body.ritual-on.crt-vga #app {
+    position: fixed;
+    z-index: 1;
+    left: var(--scr-x);
+    top: var(--scr-y);
+    width: var(--scr-w);
+    height: var(--scr-h);
+    padding: var(--ovs-y) var(--ovs-x);
+    border-radius: var(--glass-r);
+    overflow: hidden;
+    background: var(--crt-bg);
+    color: var(--ph-normal);
+    font-family: "SluglineVGA", monospace;
+    font-size: var(--font-px);
+    line-height: var(--cell);
+    -webkit-font-smoothing: none;
+    font-smooth: never;
+    font-kerning: none;
+    font-variant-ligatures: none;
+    font-synthesis: none;
+    /* bloom: tight beam spread (hot core) + phosphor scatter + glass halation */
+    text-shadow:
+      0 0 calc(0.5px * var(--px)) rgba(var(--ph-rgb), 0.85),
+      0 0 calc(3px * var(--px)) rgba(var(--ph-rgb), 0.42),
+      0 0 calc(11px * var(--px)) rgba(var(--ph-rgb), 0.2);
+  }
+  body.ritual-on.crt-vga #app *,
+  body.ritual-on.crt-vga .modal-box,
+  body.ritual-on.crt-vga .modal-box * {
+    font-family: "SluglineVGA", monospace !important;
+    font-size: var(--font-px) !important;
+    font-weight: normal !important;
+    font-style: normal !important;
+    letter-spacing: 0 !important;
+    line-height: var(--cell) !important;
+    -webkit-font-smoothing: none;
+    font-synthesis: none;
+    border-radius: 0 !important;
+  }
+  body.ritual-on.crt-vga ::selection {
+    background: var(--ph-normal);
+    color: var(--crt-bg);
+    text-shadow: none;
+  }
+  /* DOS "high intensity" attribute instead of fake bold */
+  body.ritual-on.crt-vga .el-scene .block-input,
+  body.ritual-on.crt-vga .el-character .block-input,
+  body.ritual-on.crt-vga .el-transition .block-input,
+  body.ritual-on.crt-vga .el-shot .block-input,
+  body.ritual-on.crt-vga .rev-gutter {
+    color: var(--ph-bright);
+    text-shadow:
+      0 0 calc(0.6px * var(--px)) rgba(var(--ph-rgb), 0.95),
+      0 0 calc(3.5px * var(--px)) rgba(var(--ph-rgb), 0.55),
+      0 0 calc(13px * var(--px)) rgba(var(--ph-rgb), 0.26);
+  }
+  body.ritual-on.crt-vga .el-omitted .block-input { color: var(--crt-dim); }
+
+  /* Row 1: inverse-video DOS menu bar */
+  body.ritual-on.crt-vga #ritual-bar {
+    height: var(--cell);
+    min-height: var(--cell);
+    padding: 0;
+    gap: 0;
+    border: 0;
+    background: var(--ph-normal);
+    color: var(--crt-bg);
+    text-shadow: none;
+    box-shadow: 0 0 calc(7px * var(--px)) rgba(var(--ph-rgb), 0.35);
+    white-space: nowrap;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+  body.ritual-on.crt-vga #ritual-bar > div { display: flex; align-items: center; gap: 0 !important; }
+  body.ritual-on.crt-vga #ritual-bar strong,
+  body.ritual-on.crt-vga #ritual-bar .ritual-hint,
+  body.ritual-on.crt-vga #ritual-cap-badge { display: none; }
+  body.ritual-on.crt-vga .dos-brand { display: inline-block; padding: 0 calc(1 * var(--ch)); }
+  body.ritual-on.crt-vga .ritual-long { display: none; }
+  body.ritual-on.crt-vga .dos-brand { background: var(--crt-bg); color: var(--ph-bright); }
+  body.ritual-on.crt-vga #ritual-bar button,
+  body.ritual-on.crt-vga #ritual-bar select {
+    -webkit-appearance: none;
+    appearance: none;
+    height: var(--cell);
+    margin: 0;
+    padding: 0 calc(1 * var(--ch));
+    border: 0;
+    background: transparent;
+    color: inherit;
+    text-shadow: none;
+    box-shadow: none;
+    cursor: pointer;
+  }
+  body.ritual-on.crt-vga #ritual-bar button:hover,
+  body.ritual-on.crt-vga #ritual-bar select:hover,
+  body.ritual-on.crt-vga #ritual-bar button:focus-visible,
+  body.ritual-on.crt-vga #ritual-bar select:focus-visible {
+    background: var(--crt-bg);
+    color: var(--ph-bright);
+    outline: none;
+  }
+
+  body.ritual-on.crt-vga #recovery-banner.visible {
+    height: var(--cell);
+    flex-shrink: 0;
+    gap: calc(1 * var(--ch));
+    white-space: nowrap;
+    overflow: hidden;
+    padding: 0 calc(1 * var(--ch));
+    border: 0;
+    background: var(--crt-dim);
+    color: var(--crt-bg);
+    text-shadow: none;
+  }
+  body.ritual-on.crt-vga #recovery-banner-text {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  body.ritual-on.crt-vga #recovery-banner .recovery-actions { gap: 0; flex-shrink: 0; }
+  body.ritual-on.crt-vga #recovery-banner button {
+    height: var(--cell);
+    padding: 0 calc(1 * var(--ch));
+    border: 0;
+  }
+
+  /* Text area: double-line DOS windows on an exact 9x16 grid */
+  body.ritual-on.crt-vga main.editor-canvas {
+    padding: 0;
+    gap: 0;
+    background: transparent;
+    scrollbar-width: none;
+  }
+  body.ritual-on.crt-vga main.editor-canvas::-webkit-scrollbar { width: 0; height: 0; }
+  body.ritual-on.crt-vga .page-break-divider { display: none; }
+  body.ritual-on.crt-vga .page-sheet {
+    width: calc(calc(80 * var(--ch)) - 6px * var(--px));
+    max-width: none;
+    min-height: 0;
+    margin: calc(6px * var(--px)) calc(3px * var(--px));
+    padding: calc(7px * var(--px)) calc(3px * var(--px) + calc(1 * var(--ch)));
+    border: calc(3px * var(--px)) double var(--ph-normal);
+    box-shadow:
+      0 0 calc(5px * var(--px)) rgba(var(--ph-rgb), 0.3),
+      inset 0 0 calc(5px * var(--px)) rgba(var(--ph-rgb), 0.16);
+    color: var(--ph-normal);
+  }
+  body.ritual-on.crt-vga .page-header {
+    position: absolute;
+    top: calc(-9px * var(--px));
+    left: calc(21px * var(--px));
+    height: var(--cell);
+    margin: 0;
+    justify-content: flex-start;
+    gap: 0;
+    background: var(--crt-bg);
+    color: var(--ph-bright);
+    white-space: pre;
+  }
+  body.ritual-on.crt-vga .page-header::before { content: "\2561  PAGE "; }
+  body.ritual-on.crt-vga .page-header::after { content: " \255E"; }
+  body.ritual-on.crt-vga .page-rev-badge { text-transform: uppercase; opacity: 1; }
+  body.ritual-on.crt-vga .page-rev-badge:not(:empty) { order: 2; margin-left: calc(1 * var(--ch)); }
+  body.ritual-on.crt-vga .page-rev-badge:empty { display: none; }
+  body.ritual-on.crt-vga .page-num { order: 1; }
+  body.ritual-on.crt-vga .page-header::after { order: 3; }
+
+  body.ritual-on.crt-vga .block-row,
+  body.ritual-on.crt-vga .synthetic-row {
+    grid-template-columns: calc(7 * var(--ch)) calc(60 * var(--ch)) calc(7 * var(--ch)) calc(2 * var(--ch));
+    margin-left: 0;
+    margin-right: 0;
+  }
+  body.ritual-on.crt-vga .block-row.gap-before { margin-top: var(--cell); }
+  body.ritual-on.crt-vga .block-row.is-active { background: transparent; outline: none; }
+  body.ritual-on.crt-vga .scene-gutter { padding: 0; color: var(--crt-dim); }
+  body.ritual-on.crt-vga .scene-gutter.left { padding-right: calc(1 * var(--ch)); }
+  body.ritual-on.crt-vga .scene-gutter.right { padding-left: calc(1 * var(--ch)); }
+  body.ritual-on.crt-vga .dual-container {
+    grid-template-columns: calc(7 * var(--ch)) 1fr 1fr calc(7 * var(--ch)) calc(2 * var(--ch));
+    column-gap: calc(2 * var(--ch));
+    margin: var(--cell) 0 0 0;
+    padding: 0;
+    border: 0;
+  }
+  body.ritual-on.crt-vga .block-input {
+    caret-color: transparent;  /* replaced by the phosphor block cursor */
+    color: inherit;
+  }
+  body.ritual-on.crt-vga .el-character .block-input { padding-left: calc(22 * var(--ch)); }
+  body.ritual-on.crt-vga .el-paren .block-input { padding-left: calc(16 * var(--ch)); padding-right: calc(19 * var(--ch)); }
+  body.ritual-on.crt-vga .el-dialogue .block-input { padding-left: calc(10 * var(--ch)); padding-right: calc(15 * var(--ch)); }
+  body.ritual-on.crt-vga .dual-col .block-input { padding-left: 0; padding-right: 0; }
+  body.ritual-on.crt-vga .autocomplete-hint {
+    margin: 0;
+    padding: 0 calc(1 * var(--ch));
+    background: var(--ph-normal);
+    color: var(--crt-bg);
+    text-shadow: none;
+  }
+
+  /* Inverse-video phosphor block cursor with per-phosphor decay */
+  #vga-cursor { display: none; }
+  body.ritual-on.crt-vga #vga-cursor {
+    display: block;
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: calc(1 * var(--ch));
+    height: var(--cell);
+    background: var(--ph-bright);
+    color: var(--crt-bg);
+    text-shadow: none;
+    white-space: pre;
+    overflow: hidden;
+    box-shadow: 0 0 calc(6px * var(--px)) rgba(var(--ph-rgb), 0.5);
+    pointer-events: none;
+    z-index: 2;
+  }
+  body.ritual-on.crt-vga #vga-cursor[hidden] { display: none; }
+  body.ritual-on.crt-vga #vga-cursor.blink { animation: var(--blink-anim) 1066ms linear infinite; }
+  @keyframes vga-blink-p4 { 0%, 50% { opacity: 1; } 54%, 100% { opacity: 0; } }
+  @keyframes vga-blink-p3 { 0%, 50% { opacity: 1; } 51.5% { opacity: 0.38; } 59%, 100% { opacity: 0; } }
+  @keyframes vga-blink-p39 { 0%, 50% { opacity: 1; } 52% { opacity: 0.55; } 57% { opacity: 0.22; } 64%, 100% { opacity: 0; } }
+
+  /* Bottom rows: status line + 80-column F-key strip */
+  body.ritual-on.crt-vga footer.statusbar {
+    order: 10;
+    height: var(--cell);
+    min-height: var(--cell);
+    padding: 0;
+    gap: 0;
+    border: 0;
+    background: var(--crt-dim);
+    color: var(--crt-bg);
+    text-shadow: none;
+    white-space: nowrap;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+  body.ritual-on.crt-vga #dos-status { display: inline-block; order: -1; white-space: pre; }
+  body.ritual-on.crt-vga footer.statusbar .status-msg { color: inherit; padding: 0 calc(1 * var(--ch)); text-align: right; }
+  body.ritual-on.crt-vga footer.statusbar .pill {
+    padding: 0 calc(1 * var(--ch));
+    border: 0;
+    background: transparent;
+    color: inherit;
+  }
+  body.ritual-on.crt-vga #pill-element,
+  body.ritual-on.crt-vga #pill-pages,
+  body.ritual-on.crt-vga #pill-roles,
+  body.ritual-on.crt-vga #pill-autosave { display: none; }
+  body.ritual-on.crt-vga #pill-actcap { background: var(--crt-bg); color: var(--ph-normal); }
+  body.ritual-on.crt-vga footer.statusbar .status-msg { flex: 1; min-width: 0; }
+
+  body.ritual-on.crt-vga #dos-fkey-bar {
+    order: 11;
+    grid-template-columns: repeat(10, calc(8 * var(--ch)));
+    width: calc(80 * var(--ch));
+    height: var(--cell);
+    gap: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    flex-shrink: 0;
+  }
+  body.ritual-on.crt-vga .dos-fkey {
+    height: var(--cell);
+    padding: 0;
+    border: 0;
+    outline: none;
+    background: transparent;
+  }
+  body.ritual-on.crt-vga .dos-fkey .fk-num {
+    padding: 0;
+    background: transparent;
+    color: var(--ph-normal);
+  }
+  body.ritual-on.crt-vga .dos-fkey .fk-lbl {
+    padding: 0;
+    background: var(--ph-normal);
+    color: var(--crt-bg);
+    text-shadow: none;
+    text-overflow: clip;
+    box-shadow: 0 0 calc(5px * var(--px)) rgba(var(--ph-rgb), 0.3);
+  }
+  body.ritual-on.crt-vga .dos-fkey:hover .fk-lbl,
+  body.ritual-on.crt-vga .dos-fkey.active .fk-lbl {
+    background: var(--ph-bright);
+    color: var(--crt-bg);
+  }
+  body.ritual-on.crt-vga .dos-fkey:hover .fk-num,
+  body.ritual-on.crt-vga .dos-fkey.active .fk-num {
+    background: transparent;
+    color: var(--ph-bright);
+  }
+
+  /* Panels drawn inside the tube */
+  body.ritual-on.crt-vga #cards-board { padding: var(--cell) calc(1 * var(--ch)); background: transparent; }
+  body.ritual-on.crt-vga .scene-card { border-top-width: 1px; }
+  body.ritual-on.crt-vga aside.drawer { border-left: 1px solid var(--crt-dim); }
+  body.ritual-on.crt-vga .modal-box {
+    border: calc(3px * var(--px)) double var(--ph-normal);
+    box-shadow: 0 0 calc(8px * var(--px)) rgba(var(--ph-rgb), 0.3);
+    color: var(--ph-normal);
+    text-shadow: 0 0 calc(3px * var(--px)) rgba(var(--ph-rgb), 0.4);
+    -webkit-font-smoothing: none;
+  }
+
+  /* ---------- Optical stack ----------
+     Each layer is its own fixed sibling (not children of one container): a
+     fixed element is a stacking context, so blend modes on children would only
+     blend with a transparent group backdrop. As siblings they blend with the
+     real screen pixels underneath. All are pointer-events:none. */
+  #crt-housing { display: none; position: fixed; pointer-events: none; }
+  .crt-layer {
+    display: none;
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 90;
+  }
+  body.ritual-on.crt-subtle .crt-layer.fx-halation,
+  body.ritual-on.crt-subtle .crt-layer.fx-scan,
+  body.ritual-on.crt-subtle .crt-layer.fx-vignette,
+  body.ritual-on.crt-subtle.crt-hum .crt-layer.fx-hum,
+  body.ritual-on.crt-vga .crt-layer,
+  body.ritual-on.crt-vga.crt-hum .crt-layer.fx-hum { display: block; }
+  body.ritual-on.crt-vga .crt-layer.fx-hum,
+  body.ritual-on.crt-vga .crt-layer.fx-flicker { display: none; }
+  body.ritual-on.crt-vga.crt-hum .crt-layer.fx-flicker { display: block; }
+  body.ritual-on.crt-vga .crt-layer {
+    inset: auto;
+    left: var(--scr-x);
+    top: var(--scr-y);
+    width: var(--scr-w);
+    height: var(--scr-h);
+    border-radius: var(--glass-r);
+    overflow: hidden;
+  }
+  /* recessed lip between plastic bezel and glass + edge curvature shading */
+  body.ritual-on.crt-vga .crt-layer.fx-lip {
+    overflow: visible;
+    box-shadow:
+      0 0 0 calc(1px * var(--px)) #020202,
+      0 0 0 calc(5px * var(--px)) #0a0a09,
+      0 0 0 calc(6px * var(--px)) rgba(255, 255, 255, 0.045),
+      inset 0 0 calc(3px * var(--px)) calc(1px * var(--px)) rgba(0, 0, 0, 0.9),
+      inset 0 0 calc(12px * var(--px)) rgba(0, 0, 0, 0.4);
+  }
+  /* Raster: device-pixel beam-profile scanlines (+ aperture grille in VGA).
+     Multiply only darkens lit phosphor; black stays black, as on a real tube. */
+  .crt-layer.fx-scan {
+    background-image: var(--scan-img, none);
+    background-size: var(--scan-size, auto);
+    background-repeat: repeat;
+    image-rendering: pixelated;
+    mix-blend-mode: multiply;
+  }
+  /* Halation: light scattered inside the faceplate glass */
+  .crt-layer.fx-halation {
+    background:
+      radial-gradient(ellipse 70% 62% at 50% 46%, rgba(var(--ph-rgb), 0.05) 0%, rgba(var(--ph-rgb), 0.018) 55%, transparent 80%);
+    mix-blend-mode: screen;
+  }
+  body.ritual-on.crt-subtle .crt-layer.fx-halation { opacity: 0.6; }
+  /* Curvature shading: the tube face falls away towards the corners */
+  .crt-layer.fx-vignette {
+    background: radial-gradient(ellipse 80% 78% at 50% 50%, transparent 58%, rgba(0, 0, 0, 0.32) 100%);
+  }
+  body.ritual-on.crt-vga .crt-layer.fx-vignette {
+    background:
+      radial-gradient(ellipse 78% 76% at 50% 50%, transparent 60%, rgba(0, 0, 0, 0.22) 90%, rgba(0, 0, 0, 0.42) 100%);
+  }
+  /* Glass: room reflection on the curved faceplate */
+  .crt-layer.fx-glass {
+    background:
+      radial-gradient(ellipse 55% 38% at 24% 10%, rgba(255, 255, 255, 0.07), transparent 70%),
+      linear-gradient(162deg, rgba(255, 255, 255, 0.04) 0%, rgba(255, 255, 255, 0.012) 30%, transparent 46%),
+      radial-gradient(ellipse 120% 30% at 50% 104%, rgba(255, 255, 255, 0.025), transparent 70%);
+    mix-blend-mode: screen;
+  }
+  /* Optional 60 Hz hum: faint rolling beat band + tiny luminance wobble */
+  .crt-layer.fx-hum { overflow: hidden; mix-blend-mode: screen; }
+  .crt-layer.fx-hum .hum-band {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 30%;
+    background: linear-gradient(to bottom, transparent, rgba(var(--ph-rgb), 0.03) 50%, transparent);
+    animation: crt-hum-roll 9s linear infinite;
+    will-change: transform;
+  }
+  .crt-layer.fx-flicker {
+    background: rgba(var(--ph-rgb), 0.012);
+    mix-blend-mode: screen;
+    animation: crt-hum-flicker 2.7s steps(1, end) infinite;
+  }
+  @keyframes crt-hum-roll { from { transform: translateY(-100%); } to { transform: translateY(334%); } }
+  @keyframes crt-hum-flicker { 0%, 100% { opacity: 1; } 37% { opacity: 0.55; } 61% { opacity: 0.85; } }
+  @media (prefers-reduced-motion: reduce) {
+    body.ritual-on .crt-layer.fx-hum,
+    body.ritual-on .crt-layer.fx-flicker { display: none !important; }
+    body.ritual-on.crt-vga #vga-cursor.blink { animation: none; }
+  }
 </style>
 </head>
 <body>
@@ -1373,8 +1794,9 @@
   <!-- Minimalist DOS Ritual Mode Bar (visible only in Ritual Mode) -->
   <div id="ritual-bar">
     <div>
+      <span class="dos-brand">SLUGLINE</span>
       <strong>SLUGLINE // DOS RITUAL MODE</strong>
-      <span style="margin-left:10px;opacity:0.8">F1-F6 / ⌘1-6:ELEMENTS | TAB:AUTO/CYCLE | CTRL+D:DUAL</span>
+      <span class="ritual-hint" style="margin-left:10px;opacity:0.8">F1-F6 / ⌘1-6:ELEMENTS | TAB:AUTO/CYCLE | CTRL+D:DUAL</span>
     </div>
     <div style="display:flex;align-items:center;gap:8px;">
       <span id="ritual-cap-badge">ACT I: 1 / 40 pp</span>
@@ -1391,7 +1813,8 @@
         <option value="crt-amber">CRT AMBER</option>
         <option value="crt-green">CRT GREEN</option>
       </select>
-      <button id="btn-ritual-exit">EXIT RITUAL</button>
+      <button id="btn-crt-hum" title="CRT 60 Hz hum: faint rolling beat band (SUBTLE / 1988 VGA)">HUM:OFF</button>
+      <button id="btn-ritual-exit" title="Exit DOS Ritual Mode">EXIT<span class="ritual-long"> RITUAL</span></button>
     </div>
   </div>
 
@@ -1561,6 +1984,7 @@
 
   <!-- Status Bar -->
   <footer class="statusbar">
+    <span id="dos-status" class="dos-status" aria-live="off"></span>
     <span id="status-msg" class="status-msg">Ready.</span>
     <span id="pill-autosave" class="pill autosave" title="60s Background Auto-Recovery — click to save snapshot now">Auto-save ready</span>
     <span id="pill-element" class="pill">ACTION</span>
@@ -1597,6 +2021,16 @@
   <div style="font-size:13px;font-weight:400;opacity:0.8;">Supports DOS/Win .SCR (v3/v4/v5), .FDX, Fountain, .SEN, and .mmx</div>
 </div>
 
+<!-- CRT optics: purely visual layers, every one pointer-events:none -->
+<div id="crt-housing" aria-hidden="true"></div>
+<div class="crt-layer fx-halation" aria-hidden="true"></div>
+<div class="crt-layer fx-scan" aria-hidden="true"></div>
+<div class="crt-layer fx-vignette" aria-hidden="true"></div>
+<div class="crt-layer fx-lip" aria-hidden="true"></div>
+<div class="crt-layer fx-glass" aria-hidden="true"></div>
+<div class="crt-layer fx-flicker" aria-hidden="true"></div>
+<div class="crt-layer fx-hum" aria-hidden="true"><div class="hum-band"></div></div>
+
 <script>
 (() => {
   "use strict";
@@ -1632,11 +2066,321 @@
     document.body.classList.add(`crt-${crtMode}`);
     const sel = $("ritual-crt-select");
     if (sel) sel.value = crtMode;
+    layoutCrt(true);
     try {
       if (window.localStorage) window.localStorage.setItem(CRT_STORAGE_KEY, crtMode);
     } catch (_err) {
       // Ignore storage access errors
     }
+  }
+
+  // ---------------------------------------------------------------------------
+  // CRT Simulator v2 — geometry, raster tiles, hum, phosphor cursor, status line
+  // ---------------------------------------------------------------------------
+  const CRT_HUM_KEY = "slugline_crt_hum";
+  let crtHum = false;
+  let vgaCellPx = 0;
+  let crtLayoutKey = "";
+  let vgaCursorEl = null;
+  let vgaMirrorEl = null;
+  let cursorRaf = 0;
+  let cursorResetPending = false;
+
+  function isRitualOn() {
+    return document.body.classList.contains("ritual-on");
+  }
+
+  function vgaActive() {
+    return crtMode === "vga" && isRitualOn();
+  }
+
+  function loadCrtHum() {
+    try {
+      return window.localStorage ? window.localStorage.getItem(CRT_HUM_KEY) === "on" : false;
+    } catch (_err) {
+      return false;
+    }
+  }
+
+  function applyCrtHum(on) {
+    crtHum = Boolean(on);
+    document.body.classList.toggle("crt-hum", crtHum);
+    const btn = $("btn-crt-hum");
+    if (btn) btn.textContent = crtHum ? "HUM:ON" : "HUM:OFF";
+    try {
+      if (window.localStorage) window.localStorage.setItem(CRT_HUM_KEY, crtHum ? "on" : "off");
+    } catch (_err) {
+      // Ignore storage access errors
+    }
+  }
+
+  function snapToDevice(v, dpr) {
+    return Math.round(v * dpr) / dpr;
+  }
+
+  // One raster tile drawn at exact device resolution: 3 device px wide (aperture
+  // grille triad) x one scanline period tall. VGA: the period is one font pixel
+  // row and the brightness follows a Gaussian beam profile; SUBTLE: a faint
+  // single dark device row every 3 CSS px.
+  function buildScanTile(dpr, periodDevice, vga) {
+    const k = Math.max(1, Math.round(periodDevice));
+    const canvas = document.createElement("canvas");
+    canvas.width = 3;
+    canvas.height = k;
+    const ctx = canvas.getContext("2d");
+    const img = ctx.createImageData(3, k);
+    const grille = vga ? [1.0, 0.9, 0.95] : [1, 1, 1];
+    const raw = [];
+    for (let i = 0; i < k; i++) {
+      const t = (i + 0.5) / k;
+      raw.push(Math.exp(-Math.pow((t - 0.42) / 0.3, 2)));
+    }
+    const peak = Math.max(...raw);
+    for (let i = 0; i < k; i++) {
+      let s;
+      if (vga) s = k === 1 ? 1 : 0.42 + 0.58 * (raw[i] / peak);
+      else s = i === k - 1 ? 0.86 : 1;
+      for (let j = 0; j < 3; j++) {
+        const v = Math.round(255 * s * grille[j]);
+        const o = (i * 3 + j) * 4;
+        img.data[o] = v;
+        img.data[o + 1] = v;
+        img.data[o + 2] = v;
+        img.data[o + 3] = 255;
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+    return { url: canvas.toDataURL("image/png"), size: `${3 / dpr}px ${k / dpr}px` };
+  }
+
+  // 720x400 text mode geometry for a font-pixel scale px (one font pixel must be
+  // a whole number of device pixels so every glyph stays razor crisp).
+  function vgaGeometry(px, W, H, dpr) {
+    const cell = 16 * px;
+    const ovsX = 12 * px;
+    const ovsY = 10 * px;
+    const bz = Math.round(Math.max(12, Math.min(52, Math.min(W, H) * 0.04)));
+    const chin = Math.round(bz * 0.6);
+    const scrW = 720 * px + 2 * ovsX;
+    const rowsAvail = Math.floor((H - 2 * bz - chin - 2 * ovsY) / cell);
+    const rows = Math.max(8, rowsAvail);
+    const scrH = rows * cell + 2 * ovsY;
+    return {
+      px,
+      cell,
+      ovsX,
+      ovsY,
+      bz,
+      chin,
+      scrW,
+      scrH,
+      rows,
+      x: snapToDevice((W - scrW) / 2, dpr),
+      y: snapToDevice((H - chin - scrH) / 2, dpr),
+      fits: scrW + 2 * bz <= W && rowsAvail >= 20,
+    };
+  }
+
+  function layoutCrt(force = false) {
+    const root = document.documentElement.style;
+    const dpr = window.devicePixelRatio || 1;
+    const W = window.innerWidth;
+    const H = window.innerHeight;
+    const mode = isRitualOn() ? crtMode : "none";
+    const key = `${mode}|${W}x${H}|${dpr}`;
+    if (!force && key === crtLayoutKey) return;
+    const modeChanged = !crtLayoutKey.startsWith(`${mode}|`);
+    crtLayoutKey = key;
+
+    let tile = null;
+    if (mode === "vga") {
+      const cands = [3, 2.5, 2, 1.5, 1, 0.5].filter(
+        (p) => p * dpr >= 1 && Math.abs(p * dpr - Math.round(p * dpr)) < 0.01
+      );
+      let g = null;
+      for (const p of cands) {
+        const cand = vgaGeometry(p, W, H, dpr);
+        if (cand.fits) {
+          g = cand;
+          break;
+        }
+      }
+      if (!g) g = vgaGeometry(cands[cands.length - 1] || 1, W, H, dpr);
+      vgaCellPx = g.cell;
+      root.setProperty("--px", String(g.px));
+      root.setProperty("--font-px", `${16 * g.px}px`);
+      root.setProperty("--cell", `${g.cell}px`);
+      root.setProperty("--ch", `${9 * g.px}px`);  // exact cell width (ch rounds to 1/64 px)
+      root.setProperty("--scr-x", `${g.x}px`);
+      root.setProperty("--scr-y", `${g.y}px`);
+      root.setProperty("--scr-w", `${g.scrW}px`);
+      root.setProperty("--scr-h", `${g.scrH}px`);
+      root.setProperty("--ovs-x", `${g.ovsX}px`);
+      root.setProperty("--ovs-y", `${g.ovsY}px`);
+      root.setProperty("--bz", `${g.bz}px`);
+      root.setProperty("--chin", `${g.chin}px`);
+      root.setProperty("--glass-r", `${Math.round(g.cell)}px / ${Math.round(g.cell * 1.25)}px`);
+      tile = buildScanTile(dpr, g.px * dpr, true);
+    } else {
+      vgaCellPx = 0;
+      if (mode === "subtle") tile = buildScanTile(dpr, 3 * dpr, false);
+    }
+    root.setProperty("--scan-img", tile ? `url("${tile.url}")` : "none");
+    root.setProperty("--scan-size", tile ? tile.size : "auto");
+
+    if (modeChanged || force) {
+      document.querySelectorAll("textarea.block-input").forEach((ta) => autoResize(ta));
+    }
+    scheduleCursorUpdate(true);
+  }
+
+  function scheduleCursorUpdate(reset) {
+    if (reset) cursorResetPending = true;
+    if (cursorRaf) return;
+    cursorRaf = requestAnimationFrame(() => {
+      cursorRaf = 0;
+      const r = cursorResetPending;
+      cursorResetPending = false;
+      updateVgaCursor(r);
+      updateDosStatus();
+    });
+  }
+
+  // Inverse-video block cursor. The native caret is hidden in VGA mode; the block
+  // is positioned by measuring the caret in an invisible mirror of the textarea.
+  function updateVgaCursor(reset) {
+    const ta = document.activeElement;
+    const ok =
+      vgaActive() &&
+      ta &&
+      ta.classList &&
+      ta.classList.contains("block-input") &&
+      ta.selectionStart === ta.selectionEnd &&
+      ta.parentElement;
+    if (!ok) {
+      if (vgaCursorEl) vgaCursorEl.hidden = true;
+      return;
+    }
+    const cell = ta.parentElement;
+    if (!vgaCursorEl) {
+      vgaCursorEl = document.createElement("div");
+      vgaCursorEl.id = "vga-cursor";
+      vgaCursorEl.setAttribute("aria-hidden", "true");
+    }
+    if (!vgaMirrorEl) {
+      vgaMirrorEl = document.createElement("div");
+      vgaMirrorEl.setAttribute("aria-hidden", "true");
+      Object.assign(vgaMirrorEl.style, {
+        position: "absolute",
+        visibility: "hidden",
+        pointerEvents: "none",
+        overflow: "hidden",
+        whiteSpace: "pre-wrap",
+        overflowWrap: "break-word",
+        wordWrap: "break-word",
+        margin: "0",
+        border: "0",
+      });
+    }
+    if (vgaMirrorEl.parentElement !== cell) cell.appendChild(vgaMirrorEl);
+    if (vgaCursorEl.parentElement !== cell) cell.appendChild(vgaCursorEl);
+
+    const cs = getComputedStyle(ta);
+    const m = vgaMirrorEl.style;
+    for (const p of [
+      "fontFamily",
+      "fontSize",
+      "lineHeight",
+      "letterSpacing",
+      "textTransform",
+      "textAlign",
+      "textIndent",
+      "tabSize",
+      "boxSizing",
+      "paddingTop",
+      "paddingRight",
+      "paddingBottom",
+      "paddingLeft",
+    ]) {
+      m[p] = cs[p];
+    }
+    m.width = `${ta.offsetWidth}px`;
+    m.left = `${ta.offsetLeft}px`;
+    m.top = `${ta.offsetTop}px`;
+
+    const v = ta.value;
+    const pos = ta.selectionStart || 0;
+    const ch = v.charAt(pos);
+    const atLineEnd = !ch || ch === "\n";
+    const rightAligned = cs.textAlign === "right" || cs.textAlign === "end";
+    vgaMirrorEl.textContent = v.slice(0, pos);
+    const mark = document.createElement("span");
+    mark.textContent = atLineEnd ? (rightAligned ? "​" : " ") : ch;
+    vgaMirrorEl.appendChild(mark);
+    vgaMirrorEl.appendChild(document.createTextNode(v.slice(atLineEnd ? pos : pos + 1)));
+
+    const x = ta.offsetLeft + mark.offsetLeft;
+    const y = ta.offsetTop + mark.offsetTop;
+    vgaCursorEl.style.transform = `translate(${x}px, ${y}px)`;
+    vgaCursorEl.style.textTransform = cs.textTransform;
+    vgaCursorEl.textContent = atLineEnd ? " " : ch;
+    vgaCursorEl.hidden = false;
+    if (reset || !vgaCursorEl.classList.contains("blink")) {
+      // restart the blink phase: steady while typing/moving, then blink with decay
+      vgaCursorEl.classList.remove("blink");
+      void vgaCursorEl.offsetWidth;
+      vgaCursorEl.classList.add("blink");
+    }
+  }
+
+  function dosFileName() {
+    const t = (state && state.meta && state.meta.title) || "";
+    const base = t.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8) || "UNTITLED";
+    return `${base}.SCR`;
+  }
+
+  // "File: ... Page: ... Line: ... Col: ... INS" — page/line/col come straight
+  // from the server paginator's row map, so they match the printed page.
+  function updateDosStatus() {
+    const el = $("dos-status");
+    if (!el || !state || !state.layout || !vgaActive()) return;
+    let bi = state.cursor ? state.cursor.block : 0;
+    let off = state.cursor ? state.cursor.offset : 0;
+    const ta = document.activeElement;
+    if (ta && ta.classList && ta.classList.contains("block-input") && ta.dataset.block !== undefined) {
+      bi = Number(ta.dataset.block);
+      off = ta.selectionStart || 0;
+    }
+    let hit = null;
+    let first = null;
+    for (const r of state.layout.rows || []) {
+      let start = null;
+      let end = null;
+      let indent = 0;
+      if (r.blockIdx === bi) {
+        start = r.start;
+        end = r.end;
+        indent = r.indent;
+      } else if (r.rightBlockIdx === bi) {
+        start = r.rightStart;
+        end = r.rightEnd;
+        indent = r.rightIndent;
+      } else {
+        continue;
+      }
+      if (!first) first = { r, start, indent };
+      if (off >= start && off <= end) {
+        hit = { r, start, indent };
+        if (off < end) break;
+      }
+    }
+    hit = hit || first;
+    const pg = hit ? hit.r.pageLabel : "1";
+    const ln = hit ? hit.r.line + 1 : 1;
+    const col = hit ? hit.indent + Math.max(0, off - hit.start) + 1 : 1;
+    const blk = state.blocks[bi];
+    const type = (blk ? blk.type : "action").toUpperCase();
+    el.textContent = ` File:${dosFileName()}  Page:${pg}  Line:${String(ln).padStart(2, " ")}  Col:${String(col).padStart(2, " ")}  ${type.padEnd(10, " ")}INS `;
   }
 
   async function triggerElementKey(elType, blockIdx = null, offset = null) {
@@ -1711,7 +2455,7 @@
 
   function autoResize(el) {
     el.style.height = "auto";
-    el.style.height = Math.max(20, el.scrollHeight) + "px";
+    el.style.height = Math.max(vgaCellPx || 20, el.scrollHeight) + "px";
   }
 
   function scheduleTextSync(blockIdx, text, offset) {
@@ -1882,6 +2626,9 @@
     $("pill-element").textContent = curType.toUpperCase();
     $("pill-pages").textContent = `${state.layout.pageCount} pp`;
     $("pill-roles").textContent = `${state.roles.length} roles`;
+
+    layoutCrt();
+    updateDosStatus();
   }
 
   function createEditableTextarea(blk, isActive) {
@@ -2564,6 +3311,7 @@
     if ($("macros-modal").classList.contains("open")) {
       renderMacrosModal();
     }
+    scheduleCursorUpdate(true);
   }
 
   function escapeHtml(s) {
@@ -2708,6 +3456,16 @@
     $("btn-ritual-cards").addEventListener("click", () => setCardsMode(!cardsMode));
     $("btn-ritual-macros").addEventListener("click", () => openMacrosModal());
     $("ritual-crt-select").addEventListener("change", (e) => applyCrtMode(e.target.value));
+    $("btn-crt-hum").addEventListener("click", () => applyCrtHum(!crtHum));
+
+    // CRT cursor + status line tracking (coalesced to one update per frame)
+    document.addEventListener("selectionchange", () => scheduleCursorUpdate(true));
+    document.addEventListener("focusin", () => scheduleCursorUpdate(true));
+    document.addEventListener("focusout", () => scheduleCursorUpdate(false));
+    document.addEventListener("input", () => scheduleCursorUpdate(true), true);
+    document.addEventListener("keyup", () => scheduleCursorUpdate(false), true);
+    document.addEventListener("mouseup", () => scheduleCursorUpdate(true), true);
+    window.addEventListener("resize", () => layoutCrt());
     $("ritual-theme-select").addEventListener("change", (e) =>
       runAction("set_ritual_theme", { theme: e.target.value }, false)
     );
@@ -2913,6 +3671,10 @@
 
   async function init() {
     applyCrtMode(loadCrtMode());
+    applyCrtHum(loadCrtHum());
+    if (document.fonts && document.fonts.load) {
+      document.fonts.load('16px "SluglineVGA"').then(() => layoutCrt(true)).catch(() => {});
+    }
     wireEvents();
     try {
       state = await apiGet("/api/state");
