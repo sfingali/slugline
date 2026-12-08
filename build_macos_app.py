@@ -523,6 +523,7 @@ def build_info_plist() -> dict:
         "LSMinimumSystemVersion": "11.0",
         "LSApplicationCategoryType": "public.app-category.productivity",
         "NSHighResolutionCapable": True,
+        "NSAppTransportSecurity": {"NSAllowsLocalNetworking": True},
         "CFBundleDocumentTypes": [
             {
                 "CFBundleTypeName": "Slugline Screenplay",
@@ -722,14 +723,50 @@ def build_app(output_path: Path, project_dir: Path, python_exe: str) -> Path:
     icns_path = resources_dir / "AppIcon.icns"
     build_icns(icns_path)
 
-    # 4. Executable launcher Contents/MacOS/Slugline
-    launcher_path = macos_dir / APP_NAME
-    launcher_path.write_text(
-        build_launcher_script(project_dir, python_exe), encoding="utf-8"
+    # 4. Bundle self-contained mm_next package (including web_ui.html & 4-face Courier Prime fonts)
+    bundled_app_dir = resources_dir / "app" / "mm_next"
+    shutil.copytree(
+        project_dir / "mm_next",
+        bundled_app_dir,
+        ignore=shutil.ignore_patterns("__pycache__", "*.pyc", "*.pyo", ".DS_Store"),
     )
-    launcher_path.chmod(
+
+    # 5. Compile native Objective-C WKWebView desktop host -> Contents/MacOS/Slugline
+    host_src = project_dir / "macos_host.m"
+    binary_path = macos_dir / APP_NAME
+    if host_src.exists() and Path("/usr/bin/clang").exists():
+        subprocess.run(
+            [
+                "/usr/bin/clang",
+                "-fobjc-arc",
+                "-O2",
+                "-Wall",
+                "-framework",
+                "Cocoa",
+                "-framework",
+                "WebKit",
+                "-o",
+                str(binary_path),
+                str(host_src),
+            ],
+            check=True,
+        )
+    else:
+        binary_path.write_text(
+            build_launcher_script(project_dir, python_exe), encoding="utf-8"
+        )
+    binary_path.chmod(
         stat.S_IRWXU | stat.S_IRGRP | stat.S_IXGRP | stat.S_IROTH | stat.S_IXOTH
     )
+
+    # 6. Ad-hoc codesign bundle for smooth local macOS launch
+    if Path("/usr/bin/codesign").exists():
+        subprocess.run(
+            ["/usr/bin/codesign", "--force", "--deep", "--sign", "-", str(output_path)],
+            check=True,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.PIPE,
+        )
 
     return output_path
 
