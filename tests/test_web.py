@@ -104,6 +104,42 @@ class WebServerTests(unittest.TestCase):
         self.assertNotIn("https://", html)
         self.assertNotIn("http://", html)
 
+    def test_crt_simulator_dos_fkey_strip_and_cmd_shortcuts(self) -> None:
+        status, _headers, raw = self._get("/")
+        self.assertEqual(status, 200)
+        html = raw.decode("utf-8")
+
+        # 3-way CRT Simulator selector + CSS modes + localStorage key
+        self.assertIn('id="ritual-crt-select"', html)
+        self.assertIn("CRT: OFF", html)
+        self.assertIn("CRT: SUBTLE", html)
+        self.assertIn("CRT: 1988 VGA", html)
+        self.assertIn("crt-subtle", html)
+        self.assertIn("crt-vga", html)
+        self.assertIn("slugline_crt_mode", html)
+
+        # Clickable DOS Function Key Strip (1SLUG..10EXPORT)
+        self.assertIn('id="dos-fkey-bar"', html)
+        for num, label in (
+            ("1", "SLUG"),
+            ("2", "ACTN"),
+            ("3", "CHAR"),
+            ("4", "PARN"),
+            ("5", "DIAL"),
+            ("6", "TRNS"),
+            ("7", "CARDS"),
+            ("8", "MACROS"),
+            ("9", "BRKDN"),
+            ("10", "EXPORT"),
+        ):
+            self.assertIn(f'data-fkey="{num}"', html)
+            self.assertIn(f'<span class="fk-lbl">{label}</span>', html)
+
+        # Mac-friendly Cmd+1..Cmd+6 / Ctrl+1..Ctrl+6 element shortcuts + hint
+        self.assertIn("F1-F6 / ⌘1-6", html)
+        self.assertIn("ELEMENT_NUM_MAP", html)
+        self.assertIn("triggerElementKey", html)
+
     def test_get_state(self) -> None:
         status, _headers, raw = self._get("/api/state")
         self.assertEqual(status, 200)

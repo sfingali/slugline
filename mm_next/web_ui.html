@@ -570,7 +570,11 @@
     --crt-fg: #f0f0f0;
     --crt-bg: #000000;
     --crt-dim: #8a8a8a;
-    --crt-glow: rgba(240, 240, 240, 0.18);
+    --crt-glow: rgba(240, 240, 240, 0.22);
+    --crt-glow-strong: rgba(240, 240, 240, 0.52);
+    --crt-scan: rgba(255, 255, 255, 0.04);
+    --crt-vga-scan: rgba(0, 0, 0, 0.42);
+    --crt-vga-tint: rgba(240, 240, 240, 0.06);
     background: var(--crt-bg);
     color: var(--crt-fg);
     font-family: var(--font-script);
@@ -579,28 +583,100 @@
     --crt-fg: #ffb000;
     --crt-bg: #0a0600;
     --crt-dim: #9c6b00;
-    --crt-glow: rgba(255, 176, 0, 0.25);
+    --crt-glow: rgba(255, 176, 0, 0.28);
+    --crt-glow-strong: rgba(255, 176, 0, 0.62);
+    --crt-scan: rgba(255, 176, 0, 0.045);
+    --crt-vga-scan: rgba(0, 0, 0, 0.45);
+    --crt-vga-tint: rgba(255, 176, 0, 0.07);
   }
   body.ritual-on.theme-crt-green {
     --crt-fg: #33ff66;
     --crt-bg: #000a02;
     --crt-dim: #1d8a39;
-    --crt-glow: rgba(51, 255, 102, 0.25);
+    --crt-glow: rgba(51, 255, 102, 0.28);
+    --crt-glow-strong: rgba(51, 255, 102, 0.62);
+    --crt-scan: rgba(51, 255, 102, 0.045);
+    --crt-vga-scan: rgba(0, 0, 0, 0.45);
+    --crt-vga-tint: rgba(51, 255, 102, 0.07);
   }
 
-  body.ritual-on::after {
+  /* CRT: SUBTLE — gentle scanlines, soft vignette, mild phosphor bloom */
+  body.ritual-on.crt-subtle::after {
+    content: "";
+    pointer-events: none;
+    position: fixed;
+    inset: 0;
+    background:
+      repeating-linear-gradient(
+        to bottom,
+        var(--crt-scan) 0px,
+        var(--crt-scan) 1px,
+        transparent 1px,
+        transparent 3px
+      ),
+      radial-gradient(ellipse at center, transparent 62%, rgba(0, 0, 0, 0.42) 100%);
+    z-index: 90;
+  }
+  body.ritual-on.crt-subtle #ritual-bar,
+  body.ritual-on.crt-subtle .page-sheet,
+  body.ritual-on.crt-subtle .block-input,
+  body.ritual-on.crt-subtle .scene-card,
+  body.ritual-on.crt-subtle #dos-fkey-bar,
+  body.ritual-on.crt-subtle footer.statusbar {
+    text-shadow: 0 0 6px var(--crt-glow);
+  }
+
+  /* CRT: 1988 VGA — authentic 80x25 DOS VGA scanlines, curved glass vignette, phosphor glow */
+  body.ritual-on.crt-vga::before {
+    content: "";
+    pointer-events: none;
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(ellipse at center, transparent 52%, rgba(0, 0, 0, 0.68) 100%);
+    box-shadow: inset 0 0 80px rgba(0, 0, 0, 0.78), inset 0 0 20px var(--crt-vga-tint);
+    z-index: 91;
+  }
+  body.ritual-on.crt-vga::after {
     content: "";
     pointer-events: none;
     position: fixed;
     inset: 0;
     background: repeating-linear-gradient(
       to bottom,
-      rgba(255, 255, 255, 0.03) 0px,
-      rgba(255, 255, 255, 0.03) 1px,
-      transparent 1px,
-      transparent 3px
+      var(--crt-vga-scan) 0px,
+      var(--crt-vga-scan) 2px,
+      transparent 2px,
+      transparent 4px
     );
     z-index: 90;
+  }
+  body.ritual-on.crt-vga,
+  body.ritual-on.crt-vga #ritual-bar,
+  body.ritual-on.crt-vga .page-sheet,
+  body.ritual-on.crt-vga .block-input,
+  body.ritual-on.crt-vga .scene-card,
+  body.ritual-on.crt-vga #dos-fkey-bar,
+  body.ritual-on.crt-vga footer.statusbar {
+    font-smooth: never;
+    -webkit-font-smoothing: none;
+    letter-spacing: 0.04em;
+    text-shadow: 0 0 2px var(--crt-fg), 0 0 9px var(--crt-glow-strong);
+  }
+  body.ritual-on.crt-vga .page-sheet {
+    width: 82ch;
+    font-size: 16px;
+    line-height: 1.42;
+    border: 2px solid var(--crt-fg);
+    box-shadow: 0 0 24px var(--crt-glow), inset 0 0 28px var(--crt-vga-tint);
+    border-radius: 6px;
+  }
+  body.ritual-on.crt-vga .block-input {
+    font-size: 16px;
+    line-height: 1.42;
+  }
+  body.ritual-on.crt-vga .block-row.is-active {
+    background: var(--crt-vga-tint);
+    outline: 1px dotted var(--crt-dim);
   }
 
   body.ritual-on header.topbar,
@@ -620,7 +696,6 @@
     color: var(--crt-fg);
     font-family: var(--font-script);
     font-size: 12px;
-    text-shadow: 0 0 6px var(--crt-glow);
   }
   body.ritual-on #ritual-bar { display: flex; }
 
@@ -658,7 +733,119 @@
     box-shadow: none;
     border: 1px solid var(--crt-dim);
     padding: 18px 24px;
-    text-shadow: 0 0 5px var(--crt-glow);
+  }
+
+  /* Clickable DOS Function Key Strip (compact in OFF/SUBTLE, full inverse-video in 1988 VGA) */
+  #dos-fkey-bar {
+    display: none;
+    grid-template-columns: repeat(10, minmax(0, 1fr));
+    gap: 4px;
+    padding: 4px 10px;
+    background: var(--crt-bg);
+    border-top: 1px solid var(--crt-dim);
+    font-family: var(--font-script);
+    font-size: 11px;
+    user-select: none;
+    z-index: 20;
+  }
+  body.ritual-on #dos-fkey-bar {
+    display: grid;
+  }
+  .dos-fkey {
+    display: flex;
+    align-items: stretch;
+    padding: 0;
+    background: var(--crt-bg);
+    color: var(--crt-fg);
+    border: 1px solid var(--crt-dim);
+    border-radius: 0;
+    font-family: var(--font-script);
+    font-size: 11px;
+    line-height: 1.3;
+    cursor: pointer;
+    overflow: hidden;
+    text-align: left;
+  }
+  .dos-fkey .fk-num {
+    padding: 2px 4px;
+    color: var(--crt-dim);
+    background: var(--crt-bg);
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  .dos-fkey .fk-lbl {
+    flex: 1;
+    padding: 2px 4px;
+    color: var(--crt-fg);
+    background: transparent;
+    font-weight: 700;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .dos-fkey:hover {
+    border-color: var(--crt-fg);
+    background: var(--crt-bg);
+  }
+  .dos-fkey:hover .fk-lbl {
+    background: var(--crt-fg);
+    color: var(--crt-bg);
+    text-shadow: none;
+  }
+  .dos-fkey.active {
+    border-color: var(--crt-fg);
+  }
+  .dos-fkey.active .fk-num {
+    color: var(--crt-fg);
+  }
+  .dos-fkey.active .fk-lbl {
+    background: var(--crt-fg);
+    color: var(--crt-bg);
+    text-shadow: none;
+  }
+
+  /* 1988 VGA classic full inverse-video DOS Function Key Strip */
+  body.ritual-on.crt-vga #dos-fkey-bar {
+    gap: 6px;
+    padding: 6px 10px;
+    border-top: 2px solid var(--crt-fg);
+    font-size: 12px;
+  }
+  body.ritual-on.crt-vga .dos-fkey {
+    border: none;
+    background: var(--crt-bg);
+    font-size: 12px;
+  }
+  body.ritual-on.crt-vga .dos-fkey .fk-num {
+    padding: 3px 4px 3px 2px;
+    color: var(--crt-fg);
+    background: var(--crt-bg);
+  }
+  body.ritual-on.crt-vga .dos-fkey .fk-lbl {
+    padding: 3px 5px;
+    background: var(--crt-fg);
+    color: var(--crt-bg);
+    text-shadow: none;
+    font-weight: 700;
+  }
+  body.ritual-on.crt-vga .dos-fkey:hover .fk-num {
+    background: var(--crt-fg);
+    color: var(--crt-bg);
+    text-shadow: none;
+  }
+  body.ritual-on.crt-vga .dos-fkey.active {
+    outline: 2px solid var(--crt-fg);
+    outline-offset: 1px;
+  }
+  body.ritual-on.crt-vga .dos-fkey.active .fk-num {
+    background: var(--crt-fg);
+    color: var(--crt-bg);
+    text-shadow: none;
+  }
+  body.ritual-on.crt-vga .dos-fkey.active .fk-lbl {
+    background: var(--crt-bg);
+    color: var(--crt-fg);
+    text-shadow: 0 0 4px var(--crt-glow-strong);
   }
 
   body.ritual-on .page-header,
@@ -1128,7 +1315,6 @@
     border-top: 3px solid var(--crt-fg);
     border-radius: 0;
     box-shadow: none;
-    text-shadow: 0 0 4px var(--crt-glow);
   }
   body.ritual-on .scene-card.active-card {
     box-shadow: none;
@@ -1188,13 +1374,18 @@
   <div id="ritual-bar">
     <div>
       <strong>SLUGLINE // DOS RITUAL MODE</strong>
-      <span style="margin-left:10px;opacity:0.8">F1:SCN F2:ACT F3:CHR F4:PRN F5:DLG F6:TRN | TAB:AUTO/CYCLE | CTRL+D:DUAL</span>
+      <span style="margin-left:10px;opacity:0.8">F1-F6 / ⌘1-6:ELEMENTS | TAB:AUTO/CYCLE | CTRL+D:DUAL</span>
     </div>
     <div style="display:flex;align-items:center;gap:8px;">
       <span id="ritual-cap-badge">ACT I: 1 / 40 pp</span>
       <button id="btn-ritual-cards" title="Index Cards Shuffle Board">CARDS</button>
       <button id="btn-ritual-macros" title="Macros Manager">MACROS</button>
       <button id="btn-ritual-new-act" title="Start a new 30-40 page Act Segment">+ NEW ACT</button>
+      <select id="ritual-crt-select" title="CRT Display Simulator">
+        <option value="off">CRT: OFF</option>
+        <option value="subtle">CRT: SUBTLE</option>
+        <option value="vga">CRT: 1988 VGA</option>
+      </select>
       <select id="ritual-theme-select" title="CRT Phosphor Theme">
         <option value="mono-white">MONO WHITE</option>
         <option value="crt-amber">CRT AMBER</option>
@@ -1354,6 +1545,20 @@
     </aside>
   </div>
 
+  <!-- Clickable DOS Function Key Strip (visible in DOS Ritual Mode) -->
+  <nav id="dos-fkey-bar" aria-label="DOS Function Keys">
+    <button type="button" class="dos-fkey" data-fkey="1" data-el="scene" title="F1 / ⌘1 — Scene Heading"><span class="fk-num">1</span><span class="fk-lbl">SLUG</span></button>
+    <button type="button" class="dos-fkey" data-fkey="2" data-el="action" title="F2 / ⌘2 — Action"><span class="fk-num">2</span><span class="fk-lbl">ACTN</span></button>
+    <button type="button" class="dos-fkey" data-fkey="3" data-el="character" title="F3 / ⌘3 — Character"><span class="fk-num">3</span><span class="fk-lbl">CHAR</span></button>
+    <button type="button" class="dos-fkey" data-fkey="4" data-el="paren" title="F4 / ⌘4 — Parenthetical"><span class="fk-num">4</span><span class="fk-lbl">PARN</span></button>
+    <button type="button" class="dos-fkey" data-fkey="5" data-el="dialogue" title="F5 / ⌘5 — Dialogue"><span class="fk-num">5</span><span class="fk-lbl">DIAL</span></button>
+    <button type="button" class="dos-fkey" data-fkey="6" data-el="transition" title="F6 / ⌘6 — Transition"><span class="fk-num">6</span><span class="fk-lbl">TRNS</span></button>
+    <button type="button" class="dos-fkey" data-fkey="7" data-dos-act="cards" title="Index Cards Shuffle Board"><span class="fk-num">7</span><span class="fk-lbl">CARDS</span></button>
+    <button type="button" class="dos-fkey" data-fkey="8" data-dos-act="macros" title="Macros Manager"><span class="fk-num">8</span><span class="fk-lbl">MACROS</span></button>
+    <button type="button" class="dos-fkey" data-fkey="9" data-dos-act="breakdown" title="Breakdown Sheet"><span class="fk-num">9</span><span class="fk-lbl">BRKDN</span></button>
+    <button type="button" class="dos-fkey" data-fkey="10" data-dos-act="export" title="Export Screenplay PDF"><span class="fk-num">10</span><span class="fk-lbl">EXPORT</span></button>
+  </nav>
+
   <!-- Status Bar -->
   <footer class="statusbar">
     <span id="status-msg" class="status-msg">Ready.</span>
@@ -1404,6 +1609,52 @@
   let draggingSceneIdx = null;
   let breakdownSceneBlockIdx = null;
   let autoSaveTimer = null;
+  let crtMode = "off";
+
+  const CRT_MODES = ["off", "subtle", "vga"];
+  const CRT_STORAGE_KEY = "slugline_crt_mode";
+  const ELEMENT_F_MAP = { F1: "scene", F2: "action", F3: "character", F4: "paren", F5: "dialogue", F6: "transition" };
+  const ELEMENT_NUM_MAP = { "1": "scene", "2": "action", "3": "character", "4": "paren", "5": "dialogue", "6": "transition" };
+
+  function loadCrtMode() {
+    try {
+      const saved = window.localStorage ? window.localStorage.getItem(CRT_STORAGE_KEY) : null;
+      if (saved && CRT_MODES.includes(saved)) return saved;
+    } catch (_err) {
+      // Ignore storage access errors
+    }
+    return "off";
+  }
+
+  function applyCrtMode(mode) {
+    crtMode = CRT_MODES.includes(mode) ? mode : "off";
+    document.body.classList.remove("crt-off", "crt-subtle", "crt-vga");
+    document.body.classList.add(`crt-${crtMode}`);
+    const sel = $("ritual-crt-select");
+    if (sel) sel.value = crtMode;
+    try {
+      if (window.localStorage) window.localStorage.setItem(CRT_STORAGE_KEY, crtMode);
+    } catch (_err) {
+      // Ignore storage access errors
+    }
+  }
+
+  async function triggerElementKey(elType, blockIdx = null, offset = null) {
+    if (!state || !elType) return;
+    if (cardsMode) setCardsMode(false);
+    const idx = blockIdx !== null ? blockIdx : (state.cursor ? state.cursor.block : 0);
+    const activeTa = document.querySelector(`textarea[data-block="${idx}"]`);
+    const off =
+      offset !== null
+        ? offset
+        : activeTa
+        ? activeTa.selectionStart || 0
+        : state.cursor
+        ? state.cursor.offset
+        : 0;
+    await flushPendingSync(idx);
+    await runAction("element_key", { type: elType, index: idx, offset: off, convert_only: false });
+  }
 
   const BREAKDOWN_META = [
     { key: "cast", label: "Cast", color: "#e55353" },
@@ -1531,6 +1782,9 @@
     document.body.classList.remove("theme-mono-white", "theme-crt-amber", "theme-crt-green");
     document.body.classList.add(`theme-${rm.theme || "mono-white"}`);
     $("ritual-theme-select").value = rm.theme || "mono-white";
+    document.body.classList.remove("crt-off", "crt-subtle", "crt-vga");
+    document.body.classList.add(`crt-${crtMode}`);
+    if ($("ritual-crt-select")) $("ritual-crt-select").value = crtMode;
 
     // Title
     const titleEl = $("meta-title");
@@ -1553,6 +1807,13 @@
     document.querySelectorAll(".el-btn").forEach((btn) => {
       btn.classList.toggle("active", btn.dataset.el === curType);
     });
+    document.querySelectorAll(".dos-fkey[data-el]").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.el === curType);
+    });
+    const cardsFkey = document.querySelector('.dos-fkey[data-dos-act="cards"]');
+    if (cardsFkey) cardsFkey.classList.toggle("active", cardsMode);
+    const brkdnFkey = document.querySelector('.dos-fkey[data-dos-act="breakdown"]');
+    if (brkdnFkey) brkdnFkey.classList.toggle("active", $("breakdown-drawer").classList.contains("open"));
     $("btn-dual").classList.toggle("active", Boolean(curBlk && curBlk.dualGroup));
 
     // Revision sets dropdown
@@ -1655,11 +1916,9 @@
       const off = ta.selectionStart || 0;
 
       // F1-F6 Element keys
-      const fMap = { F1: "scene", F2: "action", F3: "character", F4: "paren", F5: "dialogue", F6: "transition" };
-      if (fMap[e.key]) {
+      if (ELEMENT_F_MAP[e.key]) {
         e.preventDefault();
-        await flushPendingSync(idx);
-        await runAction("element_key", { type: fMap[e.key], index: idx, offset: off, convert_only: false });
+        await triggerElementKey(ELEMENT_F_MAP[e.key], idx, off);
         return;
       }
 
@@ -1925,6 +2184,8 @@
     $("editor-canvas").style.display = cardsMode ? "none" : "flex";
     $("cards-board").classList.toggle("visible", cardsMode);
     $("btn-cards").classList.toggle("active", cardsMode);
+    const cardsFkey = document.querySelector('.dos-fkey[data-dos-act="cards"]');
+    if (cardsFkey) cardsFkey.classList.toggle("active", cardsMode);
     if (cardsMode) {
       renderCardsBoard();
     } else {
@@ -2446,9 +2707,37 @@
     $("btn-ritual-new-act").addEventListener("click", () => runAction("new_act_segment", {}));
     $("btn-ritual-cards").addEventListener("click", () => setCardsMode(!cardsMode));
     $("btn-ritual-macros").addEventListener("click", () => openMacrosModal());
+    $("ritual-crt-select").addEventListener("change", (e) => applyCrtMode(e.target.value));
     $("ritual-theme-select").addEventListener("change", (e) =>
       runAction("set_ritual_theme", { theme: e.target.value }, false)
     );
+
+    // Clickable DOS Function Key Strip (1SLUG..10EXPORT)
+    document.querySelectorAll(".dos-fkey").forEach((btn) => {
+      btn.addEventListener("mousedown", (e) => e.preventDefault());
+      btn.addEventListener("click", async () => {
+        if (btn.dataset.el) {
+          await triggerElementKey(btn.dataset.el);
+          return;
+        }
+        const act = btn.dataset.dosAct;
+        if (act === "cards") {
+          setCardsMode(!cardsMode);
+          renderChrome();
+        } else if (act === "macros") {
+          if ($("macros-modal").classList.contains("open")) closeMacrosModal();
+          else openMacrosModal();
+        } else if (act === "breakdown") {
+          const dr = $("breakdown-drawer");
+          if (dr.classList.contains("open")) dr.classList.remove("open");
+          else openBreakdownDrawer(getCurrentSceneBlockIdx());
+          renderChrome();
+        } else if (act === "export") {
+          $("status-msg").textContent = "Exporting screenplay PDF…";
+          window.location.href = "/api/export?format=pdf";
+        }
+      });
+    });
 
     // Index Cards board
     $("btn-cards").addEventListener("click", () => setCardsMode(!cardsMode));
@@ -2466,7 +2755,10 @@
         openBreakdownDrawer(getCurrentSceneBlockIdx());
       }
     });
-    $("btn-close-breakdown").addEventListener("click", () => $("breakdown-drawer").classList.remove("open"));
+    $("btn-close-breakdown").addEventListener("click", () => {
+      $("breakdown-drawer").classList.remove("open");
+      renderChrome();
+    });
     $("bd-scene-select").addEventListener("change", (e) => {
       breakdownSceneBlockIdx = Number(e.target.value);
       renderBreakdownDrawer();
@@ -2570,6 +2862,11 @@
       }
 
       const mod = e.ctrlKey || e.metaKey;
+      if (mod && !e.altKey && !e.shiftKey && ELEMENT_NUM_MAP[e.key]) {
+        e.preventDefault();
+        await triggerElementKey(ELEMENT_NUM_MAP[e.key]);
+        return;
+      }
       if (mod && e.key.toLowerCase() === "d") {
         e.preventDefault();
         runAction("toggle_dual_dialogue");
@@ -2615,6 +2912,7 @@
   }
 
   async function init() {
+    applyCrtMode(loadCrtMode());
     wireEvents();
     try {
       state = await apiGet("/api/state");
