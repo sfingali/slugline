@@ -4,14 +4,17 @@ from __future__ import annotations
 
 import base64
 import json
+import tempfile
 import threading
+import time
 import unittest
+from pathlib import Path
 from typing import Any, Dict, Tuple
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 from mm_next.editor import EditorController
-from mm_next.model import Block, Document, ElementType
+from mm_next.model import Block, BreakdownData, Document, ElementType
 from mm_next.web_server import create_server
 
 
@@ -42,8 +45,16 @@ def _sample_doc() -> Document:
 
 class WebServerTests(unittest.TestCase):
     def setUp(self) -> None:
+        self._tmpdir = tempfile.TemporaryDirectory(prefix="mm_next_web_test_")
+        self.recovery_dir = Path(self._tmpdir.name)
         self.ctrl = EditorController(_sample_doc())
-        self.server = create_server(self.ctrl, host="127.0.0.1", port=0)
+        self.server = create_server(
+            self.ctrl,
+            host="127.0.0.1",
+            port=0,
+            recovery_dir=self.recovery_dir,
+            auto_recovery_interval=60.0,
+        )
         self.host, self.port = self.server.server_address[:2]
         self.base_url = f"http://{self.host}:{self.port}"
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
@@ -53,6 +64,7 @@ class WebServerTests(unittest.TestCase):
         self.server.shutdown()
         self.server.server_close()
         self.thread.join(timeout=2)
+        self._tmpdir.cleanup()
 
     def _get(self, path: str) -> Tuple[int, Dict[str, str], bytes]:
         try:
@@ -84,6 +96,10 @@ class WebServerTests(unittest.TestCase):
         html = raw.decode("utf-8")
         self.assertIn("<title>Slugline</title>", html)
         self.assertIn("DOS RITUAL", html)
+        self.assertIn("Index Cards", html)
+        self.assertIn("Breakdown Sheet", html)
+        self.assertIn("Macros Manager", html)
+        self.assertIn("recovery-banner", html)
         # Ensure 100% offline — no external CDN script/link tags
         self.assertNotIn("https://", html)
         self.assertNotIn("http://", html)
@@ -301,6 +317,201 @@ class WebServerTests(unittest.TestCase):
         status, _h, raw = self._get("/api/report?kind=invalid")
         self.assertEqual(status, 400)
         self.assertFalse(json.loads(raw.decode("utf-8"))["ok"])
+
+    def test_reorder_scene(self) -> None:
+        # Add a third scene at the end
+        status, res = self._post_json(
+            "/api/action",
+            {"action": "insert_block", "index": 8, "type": "scene", "text": "INT. ROOFTOP - DAWN"},
+        )
+        self.assertEqual(status, 200)
+        status, res = self._post_json(
+            "/api/action",
+            {"action": "insert_block", "index": 9, "type": "action", "text": "The city wakes up."},
+        )
+        self.assertEqual(status, 200)
+        scenes = res["state"]["scenes"]
+        self.assertEqual(len(scenes), 3)
+        self.assertIn("eighths", scenes[0])
+        self.assertEqual(scenes[0]["cast"], ["MARA", "DEVON"])
+
+        # Reorder scene 2 (ROOFTOP) to index 0 (before DINER)
+        status, res = self._post_json(
+            "/api/action",
+            {"action": "reorder_scene", "from_scene": 2, "to_scene": 0},
+        )
+        self.assertEqual(status, 200)
+        self.assertTrue(res["result"]["applied"])
+        slugs = [s["slugline"] for s in res["state"]["scenes"]]
+        self.assertEqual(slugs, ["INT. ROOFTOP - DAWN", "INT. DINER - NIGHT", "EXT. ALLEY - NIGHT"])
+        # Verify action block moved with ROOFTOP
+        self.assertEqual(res["state"]["blocks"][1]["text"], "The city wakes up.")
+
+        # Reorder back using from_block / to_block
+        rooftop_blk = res["state"]["scenes"][0]["blockIdx"]
+        alley_blk = res["state"]["scenes"][2]["blockIdx"]
+        status, res = self._post_json(
+            "/api/action",
+            {"action": "reorder_scene", "from_block": rooftop_blk, "to_block": alley_blk},
+        )
+        self.assertEqual(status, 200)
+        slugs = [s["slugline"] for s in res["state"]["scenes"]]
+        self.assertEqual(slugs, ["INT. DINER - NIGHT", "EXT. ALLEY - NIGHT", "INT. ROOFTOP - DAWN"])
+
+        # Undo restores previous order
+        status, res = self._post_json("/api/action", {"action": "undo"})
+        self.assertEqual(status, 200)
+        self.assertEqual(res["state"]["scenes"][0]["slugline"], "INT. ROOFTOP - DAWN")
+
+        # Out-of-range scene index returns 400
+        status, res = self._post_json(
+            "/api/action",
+            {"action": "reorder_scene", "from_scene": 0, "to_scene": 99},
+        )
+        self.assertEqual(status, 400)
+        self.assertFalse(res["ok"])
+
+    def test_update_breakdown(self) -> None:
+        # Add props & sfx tags via op="add" (resolves enclosing scene from block 1 -> scene 0)
+        status, res = self._post_json(
+            "/api/action",
+            {"action": "update_breakdown", "index": 1, "op": "add", "category": "props", "item": "35mm Film Reel"},
+        )
+        self.assertEqual(status, 200)
+        self.assertEqual(res["result"]["blockIdx"], 0)
+        self.assertEqual(res["state"]["scenes"][0]["breakdown"]["props"], ["35mm Film Reel"])
+
+        # Duplicate add (case-insensitive) should not duplicate
+        status, res = self._post_json(
+            "/api/action",
+            {"action": "update_breakdown", "index": 0, "op": "add", "category": "props", "item": "35mm film reel"},
+        )
+        self.assertEqual(status, 200)
+        self.assertEqual(len(res["state"]["scenes"][0]["breakdown"]["props"]), 1)
+
+        # Update all 13 categories + notes via breakdown dict
+        full_bd = {cat: [f"item-{cat}"] for cat in BreakdownData.CATEGORIES}
+        full_bd["notes"] = "Rain tower on standby."
+        status, res = self._post_json(
+            "/api/action",
+            {"action": "update_breakdown", "index": 0, "breakdown": full_bd},
+        )
+        self.assertEqual(status, 200)
+        bd_out = res["state"]["scenes"][0]["breakdown"]
+        for cat in BreakdownData.CATEGORIES:
+            self.assertEqual(bd_out[cat], [f"item-{cat}"])
+        self.assertEqual(bd_out["notes"], "Rain tower on standby.")
+
+        # Remove tag via op="remove"
+        status, res = self._post_json(
+            "/api/action",
+            {"action": "update_breakdown", "index": 0, "op": "remove", "category": "stunts", "item": "item-stunts"},
+        )
+        self.assertEqual(status, 200)
+        self.assertEqual(res["state"]["scenes"][0]["breakdown"]["stunts"], [])
+
+        # Invalid category returns 400
+        status, res = self._post_json(
+            "/api/action",
+            {"action": "update_breakdown", "index": 0, "op": "add", "category": "bogus_cat", "item": "X"},
+        )
+        self.assertEqual(status, 400)
+        self.assertFalse(res["ok"])
+
+    def test_macros_crud_and_insert(self) -> None:
+        # Add macro
+        status, res = self._post_json(
+            "/api/action",
+            {"action": "add_macro", "name": "RAIN", "text": " (drenched)"},
+        )
+        self.assertEqual(status, 200)
+        self.assertEqual(res["state"]["macros"]["RAIN"], " (drenched)")
+
+        # Insert macro into block 1 at offset 4 ("Rain| taps...")
+        status, res = self._post_json(
+            "/api/action",
+            {"action": "insert_macro", "name": "RAIN", "block": 1, "offset": 4},
+        )
+        self.assertEqual(status, 200)
+        self.assertEqual(res["state"]["blocks"][1]["text"], "Rain (drenched) taps the neon-lit glass.")
+        self.assertEqual(res["state"]["cursor"], {"block": 1, "offset": 15})
+
+        # Delete macro
+        status, res = self._post_json(
+            "/api/action",
+            {"action": "delete_macro", "name": "RAIN"},
+        )
+        self.assertEqual(status, 200)
+        self.assertNotIn("RAIN", res["state"]["macros"])
+
+        # Inserting deleted/unknown macro returns 400
+        status, res = self._post_json(
+            "/api/action",
+            {"action": "insert_macro", "name": "RAIN"},
+        )
+        self.assertEqual(status, 400)
+        self.assertFalse(res["ok"])
+
+    def test_recovery_status_save_restore_discard(self) -> None:
+        # 1. Initially no recovery snapshot exists
+        status, _h, raw = self._get("/api/recovery/status")
+        self.assertEqual(status, 200)
+        info = json.loads(raw.decode("utf-8"))
+        self.assertTrue(info["ok"])
+        self.assertFalse(info["exists"])
+
+        # 2. Mutate document and trigger save
+        self._post_json("/api/action", {"action": "update_meta", "title": "Crash Safe Draft"})
+        status, save_res = self._post_json("/api/recovery/save", {})
+        self.assertEqual(status, 200)
+        self.assertTrue(save_res["saved"])
+        self.assertIsNotNone(save_res["savedAt"])
+
+        # 3. Status now reports exists=True with title and blockCount
+        status, _h, raw = self._get("/api/recovery/status")
+        self.assertEqual(status, 200)
+        info = json.loads(raw.decode("utf-8"))
+        self.assertTrue(info["exists"])
+        self.assertEqual(info["title"], "Crash Safe Draft")
+        self.assertEqual(info["blockCount"], 8)
+
+        # 4. Wipe document via new_document, then restore from recovery snapshot
+        self._post_json("/api/action", {"action": "new_document"})
+        status, rest_res = self._post_json("/api/recovery/restore", {})
+        self.assertEqual(status, 200)
+        self.assertTrue(rest_res["restored"])
+        self.assertEqual(rest_res["state"]["meta"]["title"], "Crash Safe Draft")
+        self.assertEqual(len(rest_res["state"]["blocks"]), 8)
+
+        # Recovery file is cleared after restore
+        status, _h, raw = self._get("/api/recovery/status")
+        self.assertFalse(json.loads(raw.decode("utf-8"))["exists"])
+
+        # 5. Save again and discard
+        self._post_json("/api/recovery/save", {})
+        status, disc_res = self._post_json("/api/recovery/discard", {})
+        self.assertEqual(status, 200)
+        self.assertTrue(disc_res["discarded"])
+
+        # Restoring when no snapshot exists returns 404
+        status, err_res = self._post_json("/api/recovery/restore", {})
+        self.assertEqual(status, 404)
+        self.assertFalse(err_res["ok"])
+
+    def test_background_auto_recovery_thread(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="mm_next_bg_rec_") as td:
+            ctrl = EditorController(_sample_doc())
+            ctrl.doc.meta.title = "Auto Thread Test"  # marks ctrl.dirty = True
+            srv = create_server(ctrl, host="127.0.0.1", port=0, recovery_dir=Path(td), auto_recovery_interval=0.05)
+            try:
+                deadline = time.monotonic() + 2.0
+                rp = Path(td) / ".moviemaster_recovery.mmx"
+                while not rp.exists() and time.monotonic() < deadline:
+                    time.sleep(0.03)
+                self.assertTrue(rp.exists(), "Background auto-recovery thread did not write snapshot")
+                self.assertIsNotNone(srv.last_recovery_saved_at)
+            finally:
+                srv.server_close()
 
 
 if __name__ == "__main__":

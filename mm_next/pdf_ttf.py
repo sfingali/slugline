@@ -8,7 +8,14 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
-DEFAULT_TTF_PATH = Path(__file__).resolve().parent / "fonts" / "CourierPrime-Regular.ttf"
+FONTS_DIR = Path(__file__).resolve().parent / "fonts"
+DEFAULT_TTF_PATH = FONTS_DIR / "CourierPrime-Regular.ttf"
+DEFAULT_TTF_FACES: Dict[str, Path] = {
+    "regular": FONTS_DIR / "CourierPrime-Regular.ttf",
+    "bold": FONTS_DIR / "CourierPrime-Bold.ttf",
+    "italic": FONTS_DIR / "CourierPrime-Italic.ttf",
+    "bold_italic": FONTS_DIR / "CourierPrime-BoldItalic.ttf",
+}
 
 _FONT_CACHE: Dict[Tuple[str, int, int], "TrueTypeFont"] = {}
 
@@ -190,8 +197,13 @@ class TrueTypeFont:
         ascent = hhea_asc
         descent = hhea_desc
         cap_height = int(round(ascent * 0.72))
+        stem_v = 80
         if "OS/2" in tables:
             ooff, olen = tables["OS/2"]
+            if olen >= 6:
+                weight_class = struct.unpack_from(">H", data, ooff + 4)[0]
+                if weight_class >= 600:
+                    stem_v = 120
             if olen >= 72:
                 os2_ver = struct.unpack_from(">H", data, ooff)[0]
                 s_typo_asc, s_typo_desc = struct.unpack_from(">hh", data, ooff + 68)
@@ -267,6 +279,7 @@ class TrueTypeFont:
             is_fixed_pitch=is_fixed_pitch,
             default_width=default_w,
             flags=flags,
+            stem_v=stem_v,
         )
 
     @staticmethod
@@ -376,14 +389,15 @@ class PDFUnicodeFontEncoder:
             struct.pack_into(">H", out, cid * 2, gid & 0xFFFF)
         return bytes(out)
 
-    def build_to_unicode_cmap(self) -> bytes:
+    def build_to_unicode_cmap(self, cmap_name: str = "SluglineUnicode") -> bytes:
         """Build PDF `/ToUnicode` CMap stream mapping every used CID to UTF-16BE Unicode."""
+        safe_name = _sanitize_pdf_name(cmap_name)
         lines: List[str] = [
             "/CIDInit /ProcSet findresource begin",
             "12 dict begin",
             "begincmap",
             "/CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> def",
-            "/CMapName /SluglineUnicode def",
+            f"/CMapName /{safe_name} def",
             "/CMapType 2 def",
             "1 begincodespacerange",
             "<0000> <FFFF>",
@@ -425,6 +439,33 @@ class PDFUnicodeFontEncoder:
         return " /W [" + " ".join(diffs) + "]"
 
 
+@dataclass(frozen=True)
+class TTFFontFamily:
+    """Four-face TrueType font family (Regular, Bold, Italic, BoldItalic)."""
+
+    regular: TrueTypeFont
+    bold: Optional[TrueTypeFont] = None
+    italic: Optional[TrueTypeFont] = None
+    bold_italic: Optional[TrueTypeFont] = None
+
+    @property
+    def has_all_four(self) -> bool:
+        return (
+            self.bold is not None
+            and self.italic is not None
+            and self.bold_italic is not None
+        )
+
+    def as_four_faces(self) -> List[Tuple[str, TrueTypeFont]]:
+        assert self.bold is not None and self.italic is not None and self.bold_italic is not None
+        return [
+            ("/F1", self.regular),
+            ("/F2", self.bold),
+            ("/F3", self.italic),
+            ("/F4", self.bold_italic),
+        ]
+
+
 def load_ttf_font(font_path: Optional[Path] = None) -> Optional[TrueTypeFont]:
     """Load the specified TTF font, or bundled CourierPrime-Regular.ttf if omitted.
 
@@ -438,3 +479,44 @@ def load_ttf_font(font_path: Optional[Path] = None) -> Optional[TrueTypeFont]:
         return TrueTypeFont.from_file(target)
     except (OSError, TTFParseError):
         return None
+
+
+def _sibling_face_path(regular_path: Path, suffix: str) -> Path:
+    stem = regular_path.stem
+    if stem.endswith("-Regular"):
+        prefix = stem[: -len("-Regular")]
+    else:
+        prefix = stem
+    return regular_path.with_name(f"{prefix}-{suffix}{regular_path.suffix}")
+
+
+def load_ttf_family(font_path: Optional[Path] = None) -> Optional[TTFFontFamily]:
+    """Load the 4-face Courier Prime TrueType family (Regular, Bold, Italic, BoldItalic).
+
+    - If `font_path` is None, loads the bundled Courier Prime faces from `mm_next/fonts/`.
+    - If `font_path` is provided, loads it as Regular and looks for sibling `-Bold`,
+      `-Italic`, and `-BoldItalic` files in the same directory.
+    - Returns None if the Regular font is missing or unreadable (caller falls back to Type1).
+    - If Regular loads but any other weight is missing, returns a partial `TTFFontFamily`
+      (`has_all_four == False`) so callers can cleanly fall back to synthetic bold/oblique.
+    """
+    if font_path is None:
+        regular = load_ttf_font(DEFAULT_TTF_FACES["regular"])
+        if regular is None:
+            return None
+        return TTFFontFamily(
+            regular=regular,
+            bold=load_ttf_font(DEFAULT_TTF_FACES["bold"]),
+            italic=load_ttf_font(DEFAULT_TTF_FACES["italic"]),
+            bold_italic=load_ttf_font(DEFAULT_TTF_FACES["bold_italic"]),
+        )
+
+    regular = load_ttf_font(font_path)
+    if regular is None:
+        return None
+    return TTFFontFamily(
+        regular=regular,
+        bold=load_ttf_font(_sibling_face_path(font_path, "Bold")),
+        italic=load_ttf_font(_sibling_face_path(font_path, "Italic")),
+        bold_italic=load_ttf_font(_sibling_face_path(font_path, "BoldItalic")),
+    )

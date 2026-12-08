@@ -19,7 +19,7 @@ from .model import (
     new_id,
 )
 from .pagination import PaginatedLayout, paginate
-from .pdf_ttf import PDFUnicodeFontEncoder, load_ttf_font
+from .pdf_ttf import PDFUnicodeFontEncoder, TrueTypeFont, load_ttf_family
 
 SCENE_PREFIXES = ("INT./EXT", "INT/EXT", "EXT./INT", "EXT/INT", "INT.", "EXT.", "INT ", "EXT ", "EST.", "I/E")
 
@@ -506,6 +506,55 @@ def _font_for_run(bold: bool, italic: bool) -> str:
     return "/F1"
 
 
+def _append_ttf_face_objects(
+    objects: List[bytes],
+    ttf: TrueTypeFont,
+    encoder: PDFUnicodeFontEncoder,
+    cmap_name: str,
+) -> int:
+    """Append Type0/CIDFontType2/FontDescriptor/CIDToGIDMap/FontFile2/ToUnicode objects.
+
+    Returns the 1-based PDF object number of the Type0 font dictionary.
+    """
+    base = len(objects) + 1
+    m = ttf.metrics
+    cid2gid = encoder.build_cid_to_gid_map()
+    tounicode = encoder.build_to_unicode_cmap(cmap_name=cmap_name)
+    w_entry = encoder.build_widths_entry()
+    compressed_ttf = zlib.compress(ttf.raw_bytes, 6)
+
+    # base + 0: Type0 Font
+    objects.append(
+        f"<< /Type /Font /Subtype /Type0 /BaseFont /{m.font_name} /Encoding /Identity-H "
+        f"/DescendantFonts [{base + 1} 0 R] /ToUnicode {base + 5} 0 R >>".encode("ascii")
+    )
+    # base + 1: CIDFontType2
+    objects.append(
+        f"<< /Type /Font /Subtype /CIDFontType2 /BaseFont /{m.font_name} "
+        f"/CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> "
+        f"/FontDescriptor {base + 2} 0 R /DW {m.default_width}{w_entry} /CIDToGIDMap {base + 3} 0 R >>".encode("ascii")
+    )
+    # base + 2: FontDescriptor
+    bx0, by0, bx1, by1 = m.bbox
+    objects.append(
+        f"<< /Type /FontDescriptor /FontName /{m.font_name} /Flags {m.flags} "
+        f"/FontBBox [{bx0} {by0} {bx1} {by1}] /ItalicAngle {m.italic_angle:g} "
+        f"/Ascent {m.ascent} /Descent {m.descent} /CapHeight {m.cap_height} "
+        f"/StemV {m.stem_v} /FontFile2 {base + 4} 0 R >>".encode("ascii")
+    )
+    # base + 3: CIDToGIDMap stream
+    objects.append(f"<< /Length {len(cid2gid)} >>\nstream\n".encode("ascii") + cid2gid + b"\nendstream")
+    # base + 4: FontFile2 stream (FlateDecode)
+    objects.append(
+        f"<< /Filter /FlateDecode /Length {len(compressed_ttf)} /Length1 {len(ttf.raw_bytes)} >>\nstream\n".encode("ascii")
+        + compressed_ttf
+        + b"\nendstream"
+    )
+    # base + 5: ToUnicode CMap stream
+    objects.append(f"<< /Length {len(tounicode)} >>\nstream\n".encode("ascii") + tounicode + b"endstream")
+    return base
+
+
 def export_pdf(
     doc: Document,
     path: Path,
@@ -517,7 +566,10 @@ def export_pdf(
 ) -> int:
     """Export industry-standard 12pt Courier PDF 1.4 with embedded Courier Prime TTF (Unicode).
 
-    Falls back cleanly to Standard Type1 Courier if the TrueType font file is absent.
+    When all 4 Courier Prime TTF weights (Regular, Bold, Italic, BoldItalic) are available,
+    embeds all 4 as distinct Type0/CIDFontType2 faces (/F1../F4). If only Regular is present,
+    falls back cleanly to single-face TTF with synthetic bold/oblique transforms. If no TTF
+    is available, falls back cleanly to Standard Type1 Courier.
     Returns number of exported PDF pages.
     """
     if layout is None:
@@ -530,8 +582,21 @@ def export_pdf(
         selected_pages = layout.pages[:1]
         total_pages = len(selected_pages)
 
-    ttf = load_ttf_font(font_path)
-    encoder = PDFUnicodeFontEncoder(ttf) if ttf is not None else None
+    family = load_ttf_family(font_path)
+    ttf_faces: List[Tuple[str, TrueTypeFont, PDFUnicodeFontEncoder]] = []
+    encoders: Dict[str, PDFUnicodeFontEncoder] = {}
+    four_face_ttf = False
+    if family is not None:
+        if family.has_all_four:
+            four_face_ttf = True
+            for fk, face_ttf in family.as_four_faces():
+                enc = PDFUnicodeFontEncoder(face_ttf)
+                ttf_faces.append((fk, face_ttf, enc))
+                encoders[fk] = enc
+        else:
+            enc = PDFUnicodeFontEncoder(family.regular)
+            ttf_faces.append(("/F1", family.regular, enc))
+            encoders["/F1"] = enc
 
     def pdf_text_cmd(
         x_pt: float,
@@ -544,8 +609,17 @@ def export_pdf(
     ) -> str:
         if not txt:
             return ""
-        if encoder is not None:
-            hex_str = encoder.encode_hex(txt)
+        if four_face_ttf:
+            font = _font_for_run(bold, italic)
+            hex_str = encoders[font].encode_hex(txt)
+            cmd = f"BT {font} 12 Tf 1 0 0 1 {x_pt:.1f} {y_pt:.1f} Tm {hex_str} Tj ET\n"
+            if underline:
+                w = len(txt) * 7.2
+                cmd += f"q 0 0 0 RG 0.6 w {x_pt:.1f} {y_pt - 2.0:.1f} m {x_pt + w:.1f} {y_pt - 2.0:.1f} l S Q\n"
+            return cmd
+
+        if encoders:
+            hex_str = encoders["/F1"].encode_hex(txt)
             shear = "0.21" if italic else "0"
             if bold:
                 cmd = (
@@ -586,7 +660,7 @@ def export_pdf(
             pos = r_end
         return out_cmds
 
-    stream_encoding = "ascii" if encoder is not None else "latin-1"
+    stream_encoding = "ascii" if ttf_faces else "latin-1"
     page_streams: List[bytes] = []
 
     # Optional Title Page
@@ -654,49 +728,29 @@ def export_pdf(
 
     # Assemble PDF 1.4
     objects: List[bytes] = []
-    if ttf is not None and encoder is not None:
+    if ttf_faces:
         # Objects:
-        # 1: Catalog, 2: Pages, 3: Type0 /F1, 4: CIDFontType2, 5: FontDescriptor,
-        # 6: CIDToGIDMap stream, 7: FontFile2 stream (Flate), 8: ToUnicode CMap stream
-        # 9 + p*2: Page obj, 10 + p*2: Content stream
-        m = ttf.metrics
-        cid2gid = encoder.build_cid_to_gid_map()
-        tounicode = encoder.build_to_unicode_cmap()
-        w_entry = encoder.build_widths_entry()
-        compressed_ttf = zlib.compress(ttf.raw_bytes, 6)
-
-        kids = " ".join(f"{9 + p * 2} 0 R" for p in range(len(page_streams)))
+        # 1: Catalog, 2: Pages
+        # Per embedded face (6 objects each):
+        #   Type0, CIDFontType2, FontDescriptor, CIDToGIDMap, FontFile2 (Flate), ToUnicode CMap
+        # Remaining objects: Page + Content stream pairs
+        first_page_id = 3 + 6 * len(ttf_faces)
+        kids = " ".join(f"{first_page_id + p * 2} 0 R" for p in range(len(page_streams)))
         objects.append(b"<< /Type /Catalog /Pages 2 0 R >>")
         objects.append(f"<< /Type /Pages /Count {len(page_streams)} /Kids [{kids}] >>".encode("ascii"))
-        objects.append(
-            f"<< /Type /Font /Subtype /Type0 /BaseFont /{m.font_name} /Encoding /Identity-H "
-            f"/DescendantFonts [4 0 R] /ToUnicode 8 0 R >>".encode("ascii")
-        )
-        objects.append(
-            f"<< /Type /Font /Subtype /CIDFontType2 /BaseFont /{m.font_name} "
-            f"/CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> "
-            f"/FontDescriptor 5 0 R /DW {m.default_width}{w_entry} /CIDToGIDMap 6 0 R >>".encode("ascii")
-        )
-        bx0, by0, bx1, by1 = m.bbox
-        objects.append(
-            f"<< /Type /FontDescriptor /FontName /{m.font_name} /Flags {m.flags} "
-            f"/FontBBox [{bx0} {by0} {bx1} {by1}] /ItalicAngle {m.italic_angle:g} "
-            f"/Ascent {m.ascent} /Descent {m.descent} /CapHeight {m.cap_height} "
-            f"/StemV {m.stem_v} /FontFile2 7 0 R >>".encode("ascii")
-        )
-        objects.append(f"<< /Length {len(cid2gid)} >>\nstream\n".encode("ascii") + cid2gid + b"\nendstream")
-        objects.append(
-            f"<< /Filter /FlateDecode /Length {len(compressed_ttf)} /Length1 {len(ttf.raw_bytes)} >>\nstream\n".encode("ascii")
-            + compressed_ttf
-            + b"\nendstream"
-        )
-        objects.append(f"<< /Length {len(tounicode)} >>\nstream\n".encode("ascii") + tounicode + b"endstream")
 
+        font_obj_ids: List[Tuple[str, int]] = []
+        for fk, face_ttf, face_enc in ttf_faces:
+            cmap_name = f"SluglineUnicode{fk.lstrip('/')}"
+            type0_id = _append_ttf_face_objects(objects, face_ttf, face_enc, cmap_name=cmap_name)
+            font_obj_ids.append((fk, type0_id))
+
+        font_res = " ".join(f"{fk} {obj_id} 0 R" for fk, obj_id in font_obj_ids)
         for p_idx, stream in enumerate(page_streams):
-            content_id = 10 + p_idx * 2
+            content_id = first_page_id + 1 + p_idx * 2
             objects.append(
                 f"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] "
-                f"/Resources << /Font << /F1 3 0 R >> >> /Contents {content_id} 0 R >>".encode("ascii")
+                f"/Resources << /Font << {font_res} >> >> /Contents {content_id} 0 R >>".encode("ascii")
             )
             objects.append(f"<< /Length {len(stream)} >>\nstream\n".encode("ascii") + stream + b"endstream")
     else:

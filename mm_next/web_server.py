@@ -7,6 +7,7 @@ import json
 import re
 import tempfile
 import threading
+import time
 import webbrowser
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -15,7 +16,7 @@ from typing import Any, Dict, List, Optional, Tuple
 from urllib.parse import parse_qs, urlparse
 
 from .editor import EditorController
-from .model import Document, ElementType
+from .model import BreakdownData, Document, ElementType
 from .pagination import LINES_PER_PAGE, segment_page_stats
 from .production import (
     cast_dood_matrix,
@@ -26,6 +27,7 @@ from .production import (
     revision_report,
     scene_report,
 )
+from .storage import check_recovery, doc_digest, load_mmx, write_recovery
 
 UI_HTML_PATH = Path(__file__).with_name("web_ui.html")
 
@@ -52,38 +54,58 @@ def serialize_state(ctrl: EditorController) -> Dict[str, Any]:
 
     blocks_out: List[Dict[str, Any]] = []
     scenes_out: List[Dict[str, Any]] = []
+    scene_rep_rows = scene_report(doc, layout=layout, scope="global")
+    scene_pos = 0
 
     for idx, b in enumerate(doc.blocks):
         slabel = doc.scene_label(idx) if b.type == ElementType.SCENE else ""
-        blocks_out.append(
-            {
-                "index": idx,
-                "id": b.id,
-                "type": b.type.value,
-                "text": b.text,
-                "displayText": b.display_text(),
-                "runs": [r.to_dict() for r in b.runs],
-                "sceneId": b.scene_id,
-                "sceneLabel": slabel,
-                "omitted": b.omitted,
-                "revisionId": b.revision_id,
-                "dualGroup": b.dual_group,
-                "dualSide": b.dual_side,
-                "pageBreakBefore": b.page_break_before,
-            }
-        )
+        block_dict: Dict[str, Any] = {
+            "index": idx,
+            "id": b.id,
+            "type": b.type.value,
+            "text": b.text,
+            "displayText": b.display_text(),
+            "runs": [r.to_dict() for r in b.runs],
+            "sceneId": b.scene_id,
+            "sceneLabel": slabel,
+            "omitted": b.omitted,
+            "revisionId": b.revision_id,
+            "dualGroup": b.dual_group,
+            "dualSide": b.dual_side,
+            "pageBreakBefore": b.page_break_before,
+        }
+        if b.type == ElementType.SCENE:
+            block_dict["breakdown"] = b.breakdown.to_dict()
+        blocks_out.append(block_dict)
+
         if b.type == ElementType.SCENE:
             first_row = layout.block_first_row.get(idx, 0)
             pg = layout.rows[first_row].page_label if layout.rows else "1"
+            rep = scene_rep_rows[scene_pos] if scene_pos < len(scene_rep_rows) else None
+            end_idx = doc.scene_end(idx)
+            preview = ""
+            for k in range(idx + 1, end_idx):
+                txt = doc.blocks[k].text.strip()
+                if txt:
+                    preview = txt[:140]
+                    break
             scenes_out.append(
                 {
+                    "sceneIndex": scene_pos,
                     "blockIdx": idx,
+                    "blockId": b.id,
                     "sceneNumber": slabel,
                     "slugline": b.display_text() or "(UNTITLED SCENE)",
-                    "pageLabel": pg,
+                    "pageLabel": rep.page_label if rep else pg,
+                    "eighths": rep.eighths if rep else "1/8",
+                    "lines": rep.lines if rep else 1,
+                    "cast": list(rep.cast) if rep else [],
                     "omitted": b.omitted,
+                    "preview": preview,
+                    "breakdown": b.breakdown.to_dict(),
                 }
             )
+            scene_pos += 1
 
     rows_out: List[Dict[str, Any]] = []
     for r in layout.rows:
@@ -146,6 +168,8 @@ def serialize_state(ctrl: EditorController) -> Dict[str, Any]:
         "activeRevisionId": doc.active_revision_id,
         "revisionSets": [rs.to_dict() for rs in doc.revision_sets],
         "roles": list(doc.roles),
+        "macros": dict(doc.macros),
+        "breakdownCategories": list(BreakdownData.CATEGORIES),
         "segments": [s.to_dict() for s in doc.segments],
         "segmentStats": segment_page_stats(doc, layout),
         "ritualMode": doc.meta.ritual_mode.to_dict(),
@@ -419,6 +443,164 @@ def _apply_action(ctrl: EditorController, payload: Dict[str, Any]) -> Any:
         ok = ctrl.move_scene(direction)
         return {"applied": ok}
 
+    if action == "reorder_scene":
+        scene_starts = [i for i, b in enumerate(ctrl.doc.blocks) if b.type == ElementType.SCENE]
+        if len(scene_starts) < 2:
+            return {"applied": False}
+
+        def _resolve_scene_pos(scene_key: str, idx_key: str, block_key: str) -> int:
+            if payload.get(scene_key) is not None:
+                return int(payload[scene_key])
+            if payload.get(idx_key) is not None:
+                return int(payload[idx_key])
+            if payload.get(block_key) is not None:
+                b_idx = int(payload[block_key])
+                if b_idx in scene_starts:
+                    return scene_starts.index(b_idx)
+                raise ValueError(f"Block index {b_idx} is not a scene heading.")
+            raise ValueError(f"Missing '{scene_key}' / '{block_key}' parameter.")
+
+        src = _resolve_scene_pos("from_scene", "from_index", "from_block")
+        dst = _resolve_scene_pos("to_scene", "to_index", "to_block")
+        if not (0 <= src < len(scene_starts)) or not (0 <= dst < len(scene_starts)):
+            raise ValueError(f"Scene index out of range: from={src}, to={dst} (count={len(scene_starts)})")
+        if src == dst:
+            return {"applied": False, "fromScene": src, "toScene": dst}
+
+        preamble = ctrl.doc.blocks[: scene_starts[0]]
+        chunks = [
+            ctrl.doc.blocks[
+                scene_starts[i] : (scene_starts[i + 1] if i + 1 < len(scene_starts) else len(ctrl.doc.blocks))
+            ]
+            for i in range(len(scene_starts))
+        ]
+        ctrl.history.checkpoint(ctrl.doc, ctrl.cursor, label="reorder-scene")
+        moved = chunks.pop(src)
+        chunks.insert(dst, moved)
+        ctrl.doc.blocks = preamble + [blk for ch in chunks for blk in ch]
+        new_block_idx = len(preamble) + sum(len(c) for c in chunks[:dst])
+        ctrl.cursor.block = new_block_idx
+        ctrl.cursor.offset = 0
+        ctrl.relayout()
+        ctrl.status = f"Moved scene to position {dst + 1}."
+        return {"applied": True, "fromScene": src, "toScene": dst, "newBlockIdx": new_block_idx}
+
+    if action == "update_breakdown":
+        raw_idx = payload.get("block_idx", payload.get("index", payload.get("block", ctrl.cursor.block)))
+        idx = max(0, min(len(ctrl.doc.blocks) - 1, int(raw_idx)))
+        scene_idx = idx
+        while scene_idx >= 0 and ctrl.doc.blocks[scene_idx].type != ElementType.SCENE:
+            scene_idx -= 1
+        if scene_idx < 0:
+            raise ValueError("No scene found for breakdown.")
+
+        blk = ctrl.doc.blocks[scene_idx]
+        valid_cats = set(BreakdownData.CATEGORIES)
+        ctrl.history.checkpoint(ctrl.doc, ctrl.cursor, label="update-breakdown")
+
+        # Mode 1: single-item op ("add" / "remove")
+        op = payload.get("op")
+        if op is not None:
+            op_s = str(op).strip().lower()
+            cat = str(payload.get("category", "")).strip().lower()
+            if cat not in valid_cats:
+                raise ValueError(f"Unknown breakdown category: {cat!r}")
+            item = str(payload.get("item", "")).strip()
+            items: List[str] = getattr(blk.breakdown, cat)
+            if op_s == "add":
+                if not item:
+                    raise ValueError("Breakdown item cannot be empty.")
+                if not any(existing.lower() == item.lower() for existing in items):
+                    items.append(item)
+            elif op_s == "remove":
+                setattr(blk.breakdown, cat, [x for x in items if x.lower() != item.lower()])
+            else:
+                raise ValueError(f"Unknown breakdown op: {op_s!r}")
+
+        # Mode 2: partial or full breakdown dict
+        bd_dict = payload.get("breakdown")
+        if isinstance(bd_dict, dict):
+            for k, v in bd_dict.items():
+                if k == "notes":
+                    blk.breakdown.notes = str(v)
+                elif k in valid_cats:
+                    if not isinstance(v, list):
+                        raise ValueError(f"Breakdown category '{k}' must be a list of strings.")
+                    cleaned: List[str] = []
+                    seen_low: set[str] = set()
+                    for entry in v:
+                        s = str(entry).strip()
+                        if s and s.lower() not in seen_low:
+                            seen_low.add(s.lower())
+                            cleaned.append(s)
+                    setattr(blk.breakdown, k, cleaned)
+                else:
+                    raise ValueError(f"Unknown breakdown category: {k!r}")
+
+        # Mode 3: direct top-level category/notes fields
+        for cat in BreakdownData.CATEGORIES:
+            if cat in payload and isinstance(payload[cat], list):
+                cleaned = []
+                seen_low = set()
+                for entry in payload[cat]:
+                    s = str(entry).strip()
+                    if s and s.lower() not in seen_low:
+                        seen_low.add(s.lower())
+                        cleaned.append(s)
+                setattr(blk.breakdown, cat, cleaned)
+        if "notes" in payload and payload["notes"] is not None:
+            blk.breakdown.notes = str(payload["notes"])
+
+        ctrl.status = f"Updated breakdown for scene {ctrl.doc.scene_label(scene_idx)}."
+        return {"blockIdx": scene_idx, "breakdown": blk.breakdown.to_dict()}
+
+    if action == "add_macro":
+        name = str(payload.get("name", "")).strip()
+        text = str(payload.get("text", ""))
+        if not name:
+            raise ValueError("Macro name cannot be empty.")
+        if not text:
+            raise ValueError("Macro text cannot be empty.")
+        ctrl.history.checkpoint(ctrl.doc, ctrl.cursor, label="add-macro")
+        ctrl.doc.macros[name] = text
+        ctrl.status = f"Saved macro '{name}'."
+        return {"name": name, "text": text, "macros": dict(ctrl.doc.macros)}
+
+    if action == "delete_macro":
+        name = str(payload.get("name", "")).strip()
+        if name not in ctrl.doc.macros:
+            raise ValueError(f"Unknown macro: {name!r}")
+        ctrl.history.checkpoint(ctrl.doc, ctrl.cursor, label="delete-macro")
+        del ctrl.doc.macros[name]
+        ctrl.status = f"Deleted macro '{name}'."
+        return {"deleted": name, "macros": dict(ctrl.doc.macros)}
+
+    if action == "insert_macro":
+        name = str(payload.get("name", "")).strip()
+        if name not in ctrl.doc.macros:
+            raise ValueError(f"Unknown macro: {name!r}")
+        snippet = ctrl.doc.macros[name]
+        if payload.get("index") is not None or payload.get("block") is not None:
+            raw_i = payload.get("index", payload.get("block"))
+            ctrl.cursor.block = max(0, min(len(ctrl.doc.blocks) - 1, int(raw_i)))
+        if payload.get("offset") is not None:
+            blk_len = len(ctrl.doc.blocks[ctrl.cursor.block].text)
+            ctrl.cursor.offset = max(0, min(blk_len, int(payload["offset"])))
+        ctrl.history.checkpoint(ctrl.doc, ctrl.cursor, label="insert-macro")
+        blk = ctrl.doc.blocks[ctrl.cursor.block]
+        blk.insert_str(ctrl.cursor.offset, snippet)
+        ctrl.cursor.offset += len(snippet)
+        ctrl._mark_revised(ctrl.cursor.block)
+        ctrl.doc.sync_roles()
+        ctrl.relayout()
+        ctrl.status = f"Inserted macro '{name}'."
+        return {
+            "name": name,
+            "inserted": snippet,
+            "block": ctrl.cursor.block,
+            "offset": ctrl.cursor.offset,
+        }
+
     if action == "update_meta":
         ctrl.history.checkpoint(ctrl.doc, ctrl.cursor, label="update-meta")
         m = ctrl.doc.meta
@@ -509,10 +691,54 @@ def _build_report(ctrl: EditorController, kind: str, scope: str = "global") -> D
 class MovieMasterHTTPServer(ThreadingHTTPServer):
     allow_reuse_address = True
 
-    def __init__(self, server_address: Tuple[str, int], ctrl: EditorController) -> None:
+    def __init__(
+        self,
+        server_address: Tuple[str, int],
+        ctrl: EditorController,
+        recovery_dir: Optional[Path] = None,
+        auto_recovery_interval: float = 60.0,
+    ) -> None:
         self.ctrl: EditorController = ctrl
         self.lock: threading.RLock = threading.RLock()
+        self.recovery_dir: Path = (
+            Path(recovery_dir)
+            if recovery_dir is not None
+            else (ctrl.file_path.parent if ctrl.file_path else Path.cwd())
+        )
+        self.auto_recovery_interval: float = float(auto_recovery_interval)
+        self.last_recovery_saved_at: Optional[float] = None
+        self.last_recovery_digest: Optional[str] = None
+        self._recovery_stop = threading.Event()
+        self._recovery_thread: Optional[threading.Thread] = None
         super().__init__(server_address, MovieMasterRequestHandler)
+        if self.auto_recovery_interval > 0:
+            self._recovery_thread = threading.Thread(
+                target=self._auto_recovery_loop,
+                name="slugline-auto-recovery",
+                daemon=True,
+            )
+            self._recovery_thread.start()
+
+    def _auto_recovery_loop(self) -> None:
+        while not self._recovery_stop.wait(timeout=self.auto_recovery_interval):
+            try:
+                with self.lock:
+                    if not self.ctrl.dirty:
+                        continue
+                    cur_digest = doc_digest(self.ctrl.doc)
+                    if cur_digest == self.last_recovery_digest:
+                        continue
+                    self.recovery_dir.mkdir(parents=True, exist_ok=True)
+                    write_recovery(self.ctrl.doc, self.recovery_dir)
+                    self.last_recovery_saved_at = time.time()
+                    self.last_recovery_digest = cur_digest
+            except Exception:
+                # Never crash background recovery thread on transient filesystem errors.
+                continue
+
+    def server_close(self) -> None:
+        self._recovery_stop.set()
+        super().server_close()
 
 
 class MovieMasterRequestHandler(BaseHTTPRequestHandler):
@@ -617,6 +843,37 @@ class MovieMasterRequestHandler(BaseHTTPRequestHandler):
                 self._send_json({"ok": False, "error": str(exc)}, status=HTTPStatus.INTERNAL_SERVER_ERROR)
             return
 
+        if path == "/api/recovery/status":
+            with self.server.lock:
+                exists, rp = check_recovery(self.server.recovery_dir)
+                saved_at: Optional[float] = None
+                size = 0
+                title = ""
+                block_count = 0
+                if exists:
+                    try:
+                        st = rp.stat()
+                        saved_at = st.st_mtime
+                        size = st.st_size
+                        raw_meta = json.loads(rp.read_text(encoding="utf-8"))
+                        title = str((raw_meta.get("meta") or {}).get("title", ""))
+                        block_count = len(raw_meta.get("blocks") or [])
+                    except Exception:
+                        pass
+                info = {
+                    "ok": True,
+                    "exists": exists,
+                    "path": str(rp),
+                    "savedAt": saved_at,
+                    "lastAutoSaveAt": self.server.last_recovery_saved_at,
+                    "size": size,
+                    "title": title,
+                    "blockCount": block_count,
+                    "dirty": self.server.ctrl.dirty,
+                }
+            self._send_json(info)
+            return
+
         self._send_json({"ok": False, "error": f"Not found: {path}"}, status=HTTPStatus.NOT_FOUND)
 
     def do_POST(self) -> None:
@@ -660,6 +917,58 @@ class MovieMasterRequestHandler(BaseHTTPRequestHandler):
                 self._send_json({"ok": False, "error": str(exc)}, status=HTTPStatus.INTERNAL_SERVER_ERROR)
             return
 
+        if path == "/api/recovery/save":
+            try:
+                with self.server.lock:
+                    self.server.recovery_dir.mkdir(parents=True, exist_ok=True)
+                    rp = write_recovery(self.server.ctrl.doc, self.server.recovery_dir)
+                    now = time.time()
+                    self.server.last_recovery_saved_at = now
+                    self.server.last_recovery_digest = doc_digest(self.server.ctrl.doc)
+                self._send_json({"ok": True, "saved": True, "path": str(rp), "savedAt": now})
+            except Exception as exc:
+                self._send_json({"ok": False, "error": str(exc)}, status=HTTPStatus.INTERNAL_SERVER_ERROR)
+            return
+
+        if path == "/api/recovery/restore":
+            try:
+                with self.server.lock:
+                    exists, rp = check_recovery(self.server.recovery_dir)
+                    if not exists:
+                        self._send_json(
+                            {"ok": False, "error": "No recovery snapshot found."},
+                            status=HTTPStatus.NOT_FOUND,
+                        )
+                        return
+                    restored_doc = load_mmx(rp)
+                    ctrl = self.server.ctrl
+                    ctrl.history.checkpoint(ctrl.doc, ctrl.cursor, label="recovery-restore")
+                    ctrl.doc = restored_doc
+                    ctrl.cursor.block = 0
+                    ctrl.cursor.offset = 0
+                    ctrl.clear_selection()
+                    ctrl.relayout()
+                    ctrl.status = "Restored screenplay from auto-recovery snapshot."
+                    rp.unlink(missing_ok=True)
+                    self.server.last_recovery_digest = doc_digest(ctrl.doc)
+                    state = serialize_state(ctrl)
+                self._send_json({"ok": True, "restored": True, "state": state})
+            except Exception as exc:
+                self._send_json({"ok": False, "error": str(exc)}, status=HTTPStatus.INTERNAL_SERVER_ERROR)
+            return
+
+        if path == "/api/recovery/discard":
+            try:
+                with self.server.lock:
+                    exists, rp = check_recovery(self.server.recovery_dir)
+                    if exists:
+                        rp.unlink(missing_ok=True)
+                    self.server.last_recovery_digest = None
+                self._send_json({"ok": True, "discarded": exists})
+            except Exception as exc:
+                self._send_json({"ok": False, "error": str(exc)}, status=HTTPStatus.INTERNAL_SERVER_ERROR)
+            return
+
         self._send_json({"ok": False, "error": f"Not found: {path}"}, status=HTTPStatus.NOT_FOUND)
 
 
@@ -667,9 +976,16 @@ def create_server(
     ctrl: EditorController,
     host: str = "127.0.0.1",
     port: int = 8765,
+    recovery_dir: Optional[Path] = None,
+    auto_recovery_interval: float = 60.0,
 ) -> MovieMasterHTTPServer:
     """Create a configured ThreadingHTTPServer bound to (host, port)."""
-    return MovieMasterHTTPServer((host, port), ctrl)
+    return MovieMasterHTTPServer(
+        (host, port),
+        ctrl,
+        recovery_dir=recovery_dir,
+        auto_recovery_interval=auto_recovery_interval,
+    )
 
 
 def run_web_server(

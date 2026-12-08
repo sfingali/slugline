@@ -256,23 +256,26 @@
   /* Center Page Canvas */
   main.editor-canvas {
     flex: 1;
-    overflow-y: auto;
+    min-width: 0;
+    overflow: auto;
     padding: 28px 24px 80px 24px;
     display: flex;
     flex-direction: column;
-    align-items: center;
+    align-items: stretch;
     gap: 24px;
     background: var(--bg-app);
   }
 
   .page-sheet {
-    width: 790px;
+    width: min(790px, 100%);
     min-height: 1020px;
+    flex-shrink: 0;
+    margin-inline: auto;
     background: var(--page-bg);
     color: var(--page-text);
     box-shadow: var(--page-shadow);
     border-radius: 2px;
-    padding: 48px 54px 56px 72px;
+    padding: 48px clamp(20px, 6%, 54px) 56px clamp(24px, 8%, 72px);
     font-family: var(--font-script);
     font-size: 15px;
     line-height: 1.35;
@@ -299,7 +302,9 @@
   .page-num { font-weight: 700; }
 
   .page-break-divider {
-    width: 790px;
+    width: min(790px, 100%);
+    flex-shrink: 0;
+    margin-inline: auto;
     display: flex;
     align-items: center;
     gap: 12px;
@@ -626,6 +631,12 @@
     border: 1px solid var(--crt-dim);
     font-family: var(--font-script);
     border-radius: 0;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  body.ritual-on #ritual-bar .pill,
+  body.ritual-on #ritual-bar span {
+    white-space: nowrap;
   }
   body.ritual-on #ritual-bar button:hover {
     background: var(--crt-fg);
@@ -675,6 +686,500 @@
     border: 1px solid var(--crt-dim);
     color: var(--crt-fg);
   }
+
+  /* =========================================================
+     RECOVERY BANNER & AUTO-SAVE INDICATOR
+     ========================================================= */
+  #recovery-banner {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 7px 14px;
+    background: #2b2416;
+    border-bottom: 1px solid #8a6421;
+    color: #f7dca6;
+    font-size: 12px;
+    z-index: 18;
+  }
+  #recovery-banner.visible { display: flex; }
+  .recovery-actions { display: flex; gap: 6px; align-items: center; }
+  .recovery-actions button.primary {
+    background: var(--warn);
+    border-color: var(--warn);
+    color: #14120c;
+    font-weight: 700;
+  }
+  .pill.autosave { cursor: pointer; }
+  .pill.autosave.saved { color: var(--ok); }
+  .pill.autosave.saving { color: var(--warn); }
+
+  /* =========================================================
+     INDEX CARDS / SCENE SHUFFLE BOARD
+     ========================================================= */
+  #cards-board {
+    display: none;
+    flex: 1;
+    flex-direction: column;
+    overflow-y: auto;
+    padding: 20px 24px 60px 24px;
+    background: var(--bg-app);
+  }
+  #cards-board.visible { display: flex; }
+
+  .cards-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 16px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+    flex-wrap: wrap;
+  }
+  .cards-title {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-ui);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .cards-controls { display: flex; gap: 6px; align-items: center; }
+
+  .cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(265px, 1fr));
+    gap: 14px;
+    align-content: start;
+  }
+
+  .scene-card {
+    background: #fdfbf5;
+    color: #181a1f;
+    border: 1px solid #d7d0be;
+    border-top: 4px solid var(--accent);
+    border-radius: 5px;
+    padding: 11px 12px 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+    cursor: grab;
+    transition: transform 0.12s, box-shadow 0.12s, border-color 0.12s, opacity 0.12s;
+    user-select: none;
+  }
+  .scene-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.36);
+  }
+  .scene-card.dragging {
+    opacity: 0.45;
+    cursor: grabbing;
+  }
+  .scene-card.drag-over {
+    outline: 2px dashed var(--accent);
+    outline-offset: 2px;
+    transform: scale(1.02);
+  }
+  .scene-card.omitted {
+    opacity: 0.62;
+    border-top-color: var(--danger);
+    background: #f0ece6;
+  }
+  .scene-card.active-card {
+    box-shadow: 0 0 0 2px var(--accent), 0 6px 18px rgba(0, 0, 0, 0.32);
+  }
+
+  .card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    font-family: var(--font-script);
+    font-size: 11px;
+  }
+  .card-num {
+    font-weight: 800;
+    color: #1e3a8a;
+    background: #e0ecff;
+    padding: 1px 6px;
+    border-radius: 3px;
+  }
+  .card-meta {
+    color: #555c6b;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .omit-badge {
+    background: var(--danger);
+    color: #fff;
+    font-weight: 700;
+    font-size: 10px;
+    padding: 1px 5px;
+    border-radius: 3px;
+    letter-spacing: 0.05em;
+  }
+  .card-slug {
+    font-family: var(--font-script);
+    font-weight: 700;
+    font-size: 13px;
+    line-height: 1.3;
+    text-transform: uppercase;
+    cursor: pointer;
+    color: #111317;
+  }
+  .card-slug:hover { color: #2b5bc7; text-decoration: underline; }
+  .scene-card.omitted .card-slug { text-decoration: line-through; color: #666; }
+
+  .card-preview {
+    font-family: var(--font-script);
+    font-size: 12px;
+    color: #4b5262;
+    line-height: 1.35;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    min-height: 32px;
+  }
+
+  .card-cast {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    min-height: 20px;
+  }
+  .card-chip {
+    font-size: 10px;
+    font-family: var(--font-script);
+    font-weight: 700;
+    padding: 1px 5px;
+    border-radius: 3px;
+    background: #ece8dc;
+    color: #2f3542;
+    border: 1px solid #d5cebd;
+  }
+  .card-chip.bd-count {
+    background: #e3f3eb;
+    color: #186441;
+    border-color: #b7dfc9;
+  }
+
+  .card-footer {
+    display: flex;
+    gap: 4px;
+    padding-top: 6px;
+    border-top: 1px dashed #d5cebd;
+    margin-top: auto;
+  }
+  .card-footer button {
+    flex: 1;
+    padding: 3px 5px;
+    font-size: 11px;
+    background: #f0ece1;
+    color: #22262e;
+    border: 1px solid #ccc4b0;
+  }
+  .card-footer button:hover { background: #e3decb; border-color: #9e957f; }
+  .card-footer button.danger-btn:hover { background: #fbe4e4; border-color: var(--danger); color: #a82020; }
+
+  /* =========================================================
+     INLINE BREAKDOWN SHEET DRAWER
+     ========================================================= */
+  .bd-scene-bar {
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--border);
+    background: #1b1e24;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .bd-scene-bar select { width: 100%; font-family: var(--font-script); }
+  .bd-scene-meta {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--text-muted);
+    font-family: var(--font-script);
+  }
+
+  .bd-cat {
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 8px 9px;
+    margin-bottom: 8px;
+    background: #1b1e24;
+  }
+  .bd-cat-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+  .bd-cat-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    margin-right: 6px;
+    vertical-align: middle;
+  }
+  .bd-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-bottom: 6px;
+  }
+  .bd-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 6px;
+    border-radius: 3px;
+    background: var(--bg-panel-alt);
+    border: 1px solid #414859;
+    color: var(--text-ui);
+    font-size: 11px;
+    font-family: var(--font-script);
+  }
+  .bd-chip button {
+    padding: 0 3px;
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 12px;
+    line-height: 1;
+  }
+  .bd-chip button:hover { color: var(--danger); background: transparent; }
+
+  .bd-add-row {
+    display: flex;
+    gap: 4px;
+  }
+  .bd-add-row input {
+    flex: 1;
+    background: var(--bg-app);
+    border: 1px solid var(--border);
+    color: var(--text-ui);
+    border-radius: 3px;
+    padding: 3px 6px;
+    font-size: 12px;
+    font-family: var(--font-ui);
+  }
+  .bd-add-row input:focus { outline: none; border-color: var(--accent); }
+  .bd-notes {
+    width: 100%;
+    min-height: 76px;
+    resize: vertical;
+    background: var(--bg-app);
+    border: 1px solid var(--border);
+    color: var(--text-ui);
+    border-radius: 4px;
+    padding: 6px 8px;
+    font-family: var(--font-ui);
+    font-size: 12px;
+  }
+  .bd-notes:focus { outline: none; border-color: var(--accent); }
+
+  /* =========================================================
+     MACROS MANAGER MODAL
+     ========================================================= */
+  .modal-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(10, 12, 18, 0.72);
+    z-index: 80;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .modal-backdrop.open { display: flex; }
+
+  .modal-box {
+    width: 560px;
+    max-width: 96vw;
+    max-height: 85vh;
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+    font-weight: 700;
+  }
+  .modal-body {
+    padding: 12px 14px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .macro-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .macro-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 9px;
+    background: #1b1e24;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+  }
+  .macro-key {
+    font-family: var(--font-script);
+    font-size: 10px;
+    color: var(--text-muted);
+    border: 1px solid var(--border);
+    padding: 1px 4px;
+    border-radius: 3px;
+    min-width: 34px;
+    text-align: center;
+  }
+  .macro-info { flex: 1; min-width: 0; }
+  .macro-name { font-weight: 700; font-size: 12px; color: var(--text-ui); }
+  .macro-text {
+    font-family: var(--font-script);
+    font-size: 11px;
+    color: var(--text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .macro-form {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+  }
+  .macro-form input, .macro-form textarea {
+    background: var(--bg-app);
+    border: 1px solid var(--border);
+    color: var(--text-ui);
+    border-radius: 4px;
+    padding: 6px 8px;
+    font-family: var(--font-script);
+    font-size: 12px;
+  }
+  .macro-form input:focus, .macro-form textarea:focus { outline: none; border-color: var(--accent); }
+
+  /* =========================================================
+     DOS RITUAL MODE OVERRIDES FOR NEW POWER-WRITER PANELS
+     ========================================================= */
+  body.ritual-on #recovery-banner {
+    background: var(--crt-bg);
+    border-bottom: 1px solid var(--crt-fg);
+    color: var(--crt-fg);
+    font-family: var(--font-script);
+  }
+  body.ritual-on #recovery-banner button {
+    background: var(--crt-bg);
+    color: var(--crt-fg);
+    border: 1px solid var(--crt-dim);
+    border-radius: 0;
+    font-family: var(--font-script);
+  }
+  body.ritual-on #recovery-banner button.primary {
+    background: var(--crt-fg);
+    color: var(--crt-bg);
+    border-color: var(--crt-fg);
+  }
+  body.ritual-on #cards-board {
+    background: var(--crt-bg);
+    color: var(--crt-fg);
+  }
+  body.ritual-on .cards-header { border-bottom-color: var(--crt-dim); }
+  body.ritual-on .cards-title { color: var(--crt-fg); font-family: var(--font-script); }
+  body.ritual-on .cards-controls button,
+  body.ritual-on aside.drawer button,
+  body.ritual-on aside.drawer select,
+  body.ritual-on .modal-box button {
+    background: var(--crt-bg);
+    color: var(--crt-fg);
+    border: 1px solid var(--crt-dim);
+    border-radius: 0;
+    font-family: var(--font-script);
+  }
+  body.ritual-on .scene-card {
+    background: var(--crt-bg);
+    color: var(--crt-fg);
+    border: 1px solid var(--crt-dim);
+    border-top: 3px solid var(--crt-fg);
+    border-radius: 0;
+    box-shadow: none;
+    text-shadow: 0 0 4px var(--crt-glow);
+  }
+  body.ritual-on .scene-card.active-card {
+    box-shadow: none;
+    border-color: var(--crt-fg);
+  }
+  body.ritual-on .card-num,
+  body.ritual-on .card-chip,
+  body.ritual-on .omit-badge {
+    background: transparent;
+    color: var(--crt-fg);
+    border: 1px solid var(--crt-dim);
+    border-radius: 0;
+  }
+  body.ritual-on .card-slug,
+  body.ritual-on .card-preview,
+  body.ritual-on .card-meta { color: var(--crt-fg); }
+  body.ritual-on .card-preview,
+  body.ritual-on .card-meta { opacity: 0.78; }
+  body.ritual-on .card-footer { border-top-color: var(--crt-dim); }
+  body.ritual-on .card-footer button {
+    background: var(--crt-bg);
+    color: var(--crt-fg);
+    border: 1px solid var(--crt-dim);
+    border-radius: 0;
+  }
+  body.ritual-on aside.drawer,
+  body.ritual-on .bd-scene-bar,
+  body.ritual-on .bd-cat,
+  body.ritual-on .modal-box,
+  body.ritual-on .macro-item {
+    background: var(--crt-bg);
+    color: var(--crt-fg);
+    border-color: var(--crt-dim);
+    border-radius: 0;
+    font-family: var(--font-script);
+  }
+  body.ritual-on .bd-chip,
+  body.ritual-on .bd-add-row input,
+  body.ritual-on .bd-notes,
+  body.ritual-on .macro-form input,
+  body.ritual-on .macro-form textarea {
+    background: var(--crt-bg);
+    color: var(--crt-fg);
+    border: 1px solid var(--crt-dim);
+    border-radius: 0;
+    font-family: var(--font-script);
+  }
+  body.ritual-on .bd-cat-head,
+  body.ritual-on .bd-scene-meta,
+  body.ritual-on .macro-text,
+  body.ritual-on .macro-key { color: var(--crt-dim); }
 </style>
 </head>
 <body>
@@ -687,6 +1192,8 @@
     </div>
     <div style="display:flex;align-items:center;gap:8px;">
       <span id="ritual-cap-badge">ACT I: 1 / 40 pp</span>
+      <button id="btn-ritual-cards" title="Index Cards Shuffle Board">CARDS</button>
+      <button id="btn-ritual-macros" title="Macros Manager">MACROS</button>
       <button id="btn-ritual-new-act" title="Start a new 30-40 page Act Segment">+ NEW ACT</button>
       <select id="ritual-theme-select" title="CRT Phosphor Theme">
         <option value="mono-white">MONO WHITE</option>
@@ -732,9 +1239,21 @@
 
     <div class="spacer"></div>
 
+    <button id="btn-cards" title="Toggle Index Cards / Scene Shuffle Board (Ctrl+Shift+C)">Index Cards</button>
+    <button id="btn-breakdown" title="Scene Breakdown Sheet (Ctrl+Shift+B)">Breakdown</button>
+    <button id="btn-macros" title="Macros Manager (Ctrl+Shift+M)">Macros</button>
     <button id="btn-reports" title="Production Reports Drawer">Reports</button>
     <button id="btn-ritual" class="ritual-btn" title="Toggle DOS Ritual Mode (Ctrl+Shift+R)">DOS RITUAL</button>
   </header>
+
+  <!-- Unobtrusive Auto-Recovery Banner -->
+  <div id="recovery-banner" role="alert">
+    <span id="recovery-banner-text">An auto-recovery snapshot is available.</span>
+    <div class="recovery-actions">
+      <button id="btn-recovery-restore" class="primary">Restore Snapshot</button>
+      <button id="btn-recovery-discard">Discard</button>
+    </div>
+  </div>
 
   <!-- Element Ergonomics Bar -->
   <div class="subbar">
@@ -780,6 +1299,37 @@
     <!-- Screenplay Page View -->
     <main id="editor-canvas" class="editor-canvas"></main>
 
+    <!-- Index Card / Scene Shuffle Board -->
+    <section id="cards-board" aria-label="Index Cards Scene Shuffle Board">
+      <div class="cards-header">
+        <div class="cards-title">
+          <span>Index Cards — Scene Shuffle Board</span>
+          <span id="cards-count-pill" class="pill">0 scenes</span>
+        </div>
+        <div class="cards-controls">
+          <button id="btn-cards-lock" title="Lock/Unlock Scene Numbers">Lock Scenes</button>
+          <button id="btn-cards-back" title="Return to Script View">Back to Script</button>
+        </div>
+      </div>
+      <div id="cards-grid" class="cards-grid"></div>
+    </section>
+
+    <!-- Inline Breakdown Sheet Drawer -->
+    <aside id="breakdown-drawer" class="drawer">
+      <div class="drawer-header">
+        <span>Breakdown Sheet</span>
+        <button id="btn-close-breakdown">✕</button>
+      </div>
+      <div class="bd-scene-bar">
+        <select id="bd-scene-select" title="Select Scene for Breakdown"></select>
+        <div class="bd-scene-meta">
+          <span id="bd-scene-pg">Page —</span>
+          <span id="bd-scene-eighths">— 8ths</span>
+        </div>
+      </div>
+      <div id="breakdown-body" class="drawer-body"></div>
+    </aside>
+
     <!-- Production Reports Drawer -->
     <aside id="reports-drawer" class="drawer">
       <div class="drawer-header">
@@ -807,11 +1357,33 @@
   <!-- Status Bar -->
   <footer class="statusbar">
     <span id="status-msg" class="status-msg">Ready.</span>
+    <span id="pill-autosave" class="pill autosave" title="60s Background Auto-Recovery — click to save snapshot now">Auto-save ready</span>
     <span id="pill-element" class="pill">ACTION</span>
     <span id="pill-pages" class="pill">1 pp</span>
     <span id="pill-roles" class="pill">0 roles</span>
     <span id="pill-actcap" class="pill">ACT I: 1/40pp</span>
   </footer>
+</div>
+
+<!-- Macros Manager Modal -->
+<div id="macros-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Macros Manager">
+  <div class="modal-box">
+    <div class="modal-header">
+      <span>Macros Manager <span style="font-weight:400;font-size:11px;color:var(--text-muted);margin-left:6px;">Alt+1..9 to quick-insert</span></span>
+      <button id="btn-close-macros">✕</button>
+    </div>
+    <div class="modal-body">
+      <div id="macro-list" class="macro-list"></div>
+      <div class="macro-form">
+        <strong style="font-size:11px;letter-spacing:0.05em;text-transform:uppercase;color:var(--text-muted);">Add / Update Macro</strong>
+        <input id="macro-name-input" type="text" placeholder="Macro name (e.g. INT_DAY or CUT_TO)">
+        <textarea id="macro-text-input" rows="3" placeholder="Snippet text to insert at cursor…"></textarea>
+        <div style="display:flex;justify-content:flex-end;gap:6px;">
+          <button id="btn-save-macro" class="active">Save Macro</button>
+        </div>
+      </div>
+    </div>
+  </div>
 </div>
 
 <!-- Drag & Drop Overlay -->
@@ -828,6 +1400,26 @@
   let activeReportKind = "scene";
   let syncTimers = new Map();
   let pendingFocus = null; // { block, offset }
+  let cardsMode = false;
+  let draggingSceneIdx = null;
+  let breakdownSceneBlockIdx = null;
+  let autoSaveTimer = null;
+
+  const BREAKDOWN_META = [
+    { key: "cast", label: "Cast", color: "#e55353" },
+    { key: "extras", label: "Extras / Atmosphere", color: "#4ea8de" },
+    { key: "stunts", label: "Stunts", color: "#f97316" },
+    { key: "vehicles", label: "Vehicles", color: "#ec4899" },
+    { key: "props", label: "Props", color: "#a855f7" },
+    { key: "wardrobe", label: "Wardrobe", color: "#eab308" },
+    { key: "makeup", label: "Makeup / Hair", color: "#f472b6" },
+    { key: "sfx", label: "Special Effects (SFX)", color: "#3b82f6" },
+    { key: "vfx", label: "Visual Effects (VFX)", color: "#22d3ee" },
+    { key: "sound", label: "Sound / Music", color: "#84cc16" },
+    { key: "animals", label: "Animals", color: "#d97706" },
+    { key: "set_dressing", label: "Set Dressing", color: "#14b8a6" },
+    { key: "equipment", label: "Special Equipment", color: "#94a3b8" },
+  ];
 
   const $ = (id) => document.getElementById(id);
 
@@ -1318,9 +1910,399 @@
     }
   }
 
+  function getCurrentSceneBlockIdx() {
+    if (!state || !state.scenes || !state.scenes.length) return null;
+    const cur = state.cursor ? state.cursor.block : 0;
+    let found = state.scenes[0].blockIdx;
+    for (const sc of state.scenes) {
+      if (sc.blockIdx <= cur) found = sc.blockIdx;
+    }
+    return found;
+  }
+
+  function setCardsMode(enabled) {
+    cardsMode = Boolean(enabled);
+    $("editor-canvas").style.display = cardsMode ? "none" : "flex";
+    $("cards-board").classList.toggle("visible", cardsMode);
+    $("btn-cards").classList.toggle("active", cardsMode);
+    if (cardsMode) {
+      renderCardsBoard();
+    } else {
+      renderCanvas();
+    }
+  }
+
+  function renderCardsBoard() {
+    if (!state) return;
+    const grid = $("cards-grid");
+    const scenes = state.scenes || [];
+    $("cards-count-pill").textContent = `${scenes.length} scene${scenes.length === 1 ? "" : "s"}`;
+    const lockBtn = $("btn-cards-lock");
+    lockBtn.classList.toggle("active", Boolean(state.scenesLocked));
+    lockBtn.textContent = state.scenesLocked ? "Scenes Locked" : "Lock Scenes";
+
+    grid.innerHTML = "";
+    if (!scenes.length) {
+      grid.innerHTML = `<div style="color:var(--text-muted);font-family:var(--font-script);padding:16px;">No scenes yet. Press F1 in Script View to create a scene heading.</div>`;
+      return;
+    }
+
+    const activeSceneBlk = getCurrentSceneBlockIdx();
+
+    scenes.forEach((sc, idx) => {
+      const card = document.createElement("article");
+      card.className =
+        "scene-card" +
+        (sc.omitted ? " omitted" : "") +
+        (sc.blockIdx === activeSceneBlk ? " active-card" : "");
+      card.draggable = true;
+      card.dataset.sceneIdx = String(idx);
+      card.dataset.blockIdx = String(sc.blockIdx);
+
+      const bd = sc.breakdown || {};
+      let bdCount = 0;
+      for (const m of BREAKDOWN_META) {
+        if (Array.isArray(bd[m.key])) bdCount += bd[m.key].length;
+      }
+
+      const castList = sc.cast || [];
+      const shownCast = castList.slice(0, 6);
+      const extraCast = castList.length - shownCast.length;
+      let castHtml = shownCast.map((c) => `<span class="card-chip">${escapeHtml(c)}</span>`).join("");
+      if (extraCast > 0) castHtml += `<span class="card-chip">+${extraCast}</span>`;
+      if (bdCount > 0) castHtml += `<span class="card-chip bd-count">${bdCount} bd</span>`;
+
+      card.innerHTML = `
+        <div class="card-top">
+          <span class="card-num">#${escapeHtml(sc.sceneNumber || String(idx + 1))}</span>
+          <span class="card-meta">
+            ${sc.omitted ? '<span class="omit-badge">OMITTED</span>' : ""}
+            <span>p.${escapeHtml(sc.pageLabel || "1")} · ${escapeHtml(sc.eighths || "1/8")}</span>
+          </span>
+        </div>
+        <div class="card-slug" title="Click to jump to scene">${escapeHtml(sc.slugline)}</div>
+        <div class="card-preview">${escapeHtml(sc.preview || "(No action or dialogue yet)")}</div>
+        <div class="card-cast">${castHtml}</div>
+        <div class="card-footer">
+          <button data-card-act="jump">Jump</button>
+          <button data-card-act="breakdown">Breakdown</button>
+          <button data-card-act="omit" class="danger-btn">${sc.omitted ? "Omitted" : "Omit"}</button>
+        </div>
+      `;
+
+      // Drag and drop reordering
+      card.addEventListener("dragstart", (e) => {
+        draggingSceneIdx = idx;
+        card.classList.add("dragging");
+        if (e.dataTransfer) {
+          e.dataTransfer.effectAllowed = "move";
+          e.dataTransfer.setData("text/plain", String(idx));
+        }
+      });
+      card.addEventListener("dragend", () => {
+        draggingSceneIdx = null;
+        card.classList.remove("dragging");
+        grid.querySelectorAll(".scene-card.drag-over").forEach((el) => el.classList.remove("drag-over"));
+      });
+      card.addEventListener("dragover", (e) => {
+        if (draggingSceneIdx === null) return;
+        e.preventDefault();
+        if (e.dataTransfer) e.dataTransfer.dropEffect = "move";
+        if (draggingSceneIdx !== idx) card.classList.add("drag-over");
+      });
+      card.addEventListener("dragleave", () => {
+        card.classList.remove("drag-over");
+      });
+      card.addEventListener("drop", async (e) => {
+        if (draggingSceneIdx === null) return;
+        e.preventDefault();
+        e.stopPropagation();
+        card.classList.remove("drag-over");
+        const fromIdx = draggingSceneIdx;
+        draggingSceneIdx = null;
+        if (fromIdx !== idx) {
+          await runAction("reorder_scene", { from_scene: fromIdx, to_scene: idx }, false);
+        }
+      });
+
+      // Click-to-jump on slugline or Jump button
+      const jumpToScene = async () => {
+        setCardsMode(false);
+        pendingFocus = { block: sc.blockIdx, offset: 0 };
+        await runAction("set_cursor", { block: sc.blockIdx, offset: 0 }, true);
+      };
+      card.querySelector(".card-slug").addEventListener("click", jumpToScene);
+      card.querySelector('[data-card-act="jump"]').addEventListener("click", jumpToScene);
+      card.querySelector('[data-card-act="breakdown"]').addEventListener("click", async () => {
+        breakdownSceneBlockIdx = sc.blockIdx;
+        await runAction("set_cursor", { block: sc.blockIdx, offset: 0 }, false);
+        openBreakdownDrawer(sc.blockIdx);
+      });
+      card.querySelector('[data-card-act="omit"]').addEventListener("click", async () => {
+        await runAction("omit_scene", { index: sc.blockIdx }, false);
+      });
+
+      grid.appendChild(card);
+    });
+  }
+
+  // --- Inline Breakdown Sheet Drawer ---
+  function openBreakdownDrawer(sceneBlockIdx = null) {
+    $("reports-drawer").classList.remove("open");
+    $("breakdown-drawer").classList.add("open");
+    if (sceneBlockIdx !== null) {
+      breakdownSceneBlockIdx = sceneBlockIdx;
+    } else if (breakdownSceneBlockIdx === null) {
+      breakdownSceneBlockIdx = getCurrentSceneBlockIdx();
+    }
+    renderBreakdownDrawer();
+  }
+
+  function renderBreakdownDrawer() {
+    if (!state || !$("breakdown-drawer").classList.contains("open")) return;
+    const scenes = state.scenes || [];
+    const sel = $("bd-scene-select");
+    const body = $("breakdown-body");
+    sel.innerHTML = "";
+
+    if (!scenes.length) {
+      $("bd-scene-pg").textContent = "Page —";
+      $("bd-scene-eighths").textContent = "— 8ths";
+      body.innerHTML = `<div style="color:var(--text-muted)">Add a scene heading (F1) to attach breakdown tags.</div>`;
+      return;
+    }
+
+    let activeSc = scenes.find((s) => s.blockIdx === breakdownSceneBlockIdx);
+    if (!activeSc) {
+      const curBlkIdx = getCurrentSceneBlockIdx();
+      activeSc = scenes.find((s) => s.blockIdx === curBlkIdx) || scenes[0];
+      breakdownSceneBlockIdx = activeSc.blockIdx;
+    }
+
+    for (const sc of scenes) {
+      const opt = document.createElement("option");
+      opt.value = String(sc.blockIdx);
+      opt.textContent = `${sc.sceneNumber}. ${sc.slugline}`;
+      sel.appendChild(opt);
+    }
+    sel.value = String(activeSc.blockIdx);
+    $("bd-scene-pg").textContent = `Page ${activeSc.pageLabel || "1"}`;
+    $("bd-scene-eighths").textContent = `${activeSc.eighths || "1/8"} pg`;
+
+    const bd = activeSc.breakdown || {};
+    body.innerHTML = "";
+
+    for (const cat of BREAKDOWN_META) {
+      const items = Array.isArray(bd[cat.key]) ? bd[cat.key] : [];
+      const sec = document.createElement("div");
+      sec.className = "bd-cat";
+
+      const head = document.createElement("div");
+      head.className = "bd-cat-head";
+      head.innerHTML = `<span><span class="bd-cat-dot" style="background:${cat.color}"></span>${escapeHtml(cat.label)}</span><span>${items.length}</span>`;
+      sec.appendChild(head);
+
+      const chips = document.createElement("div");
+      chips.className = "bd-chips";
+      for (const item of items) {
+        const chip = document.createElement("span");
+        chip.className = "bd-chip";
+        chip.innerHTML = `<span>${escapeHtml(item)}</span><button title="Remove ${escapeHtml(item)}">×</button>`;
+        chip.querySelector("button").addEventListener("click", () => {
+          runAction(
+            "update_breakdown",
+            { block_idx: activeSc.blockIdx, op: "remove", category: cat.key, item },
+            false
+          );
+        });
+        chips.appendChild(chip);
+      }
+      sec.appendChild(chips);
+
+      const addRow = document.createElement("div");
+      addRow.className = "bd-add-row";
+      const inp = document.createElement("input");
+      inp.type = "text";
+      inp.placeholder = `Add ${cat.label.toLowerCase()}…`;
+      const addBtn = document.createElement("button");
+      addBtn.textContent = "+";
+      addBtn.title = `Add to ${cat.label}`;
+
+      const commitAdd = () => {
+        const val = inp.value.trim();
+        if (!val) return;
+        inp.value = "";
+        runAction(
+          "update_breakdown",
+          { block_idx: activeSc.blockIdx, op: "add", category: cat.key, item: val },
+          false
+        );
+      };
+      addBtn.addEventListener("click", commitAdd);
+      inp.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          commitAdd();
+        }
+      });
+
+      addRow.appendChild(inp);
+      addRow.appendChild(addBtn);
+      sec.appendChild(addRow);
+      body.appendChild(sec);
+    }
+
+    // Notes section
+    const notesSec = document.createElement("div");
+    notesSec.className = "bd-cat";
+    notesSec.innerHTML = `<div class="bd-cat-head"><span>Production Notes</span></div>`;
+    const notesTa = document.createElement("textarea");
+    notesTa.className = "bd-notes";
+    notesTa.placeholder = "Camera notes, lighting rigs, safety notes…";
+    notesTa.value = bd.notes || "";
+    notesTa.addEventListener("change", () => {
+      runAction(
+        "update_breakdown",
+        { block_idx: activeSc.blockIdx, notes: notesTa.value },
+        false
+      );
+    });
+    notesSec.appendChild(notesTa);
+    body.appendChild(notesSec);
+  }
+
+  // --- Macros Manager Modal ---
+  function openMacrosModal() {
+    $("macros-modal").classList.add("open");
+    renderMacrosModal();
+    $("macro-name-input").focus();
+  }
+
+  function closeMacrosModal() {
+    $("macros-modal").classList.remove("open");
+  }
+
+  function renderMacrosModal() {
+    if (!state) return;
+    const list = $("macro-list");
+    const macros = state.macros || {};
+    const entries = Object.entries(macros);
+    list.innerHTML = "";
+
+    if (!entries.length) {
+      list.innerHTML = `<div style="color:var(--text-muted);font-size:12px;">No macros defined yet. Save reusable sluglines, camera directions, or formatting snippets below.</div>`;
+      return;
+    }
+
+    entries.forEach(([name, text], idx) => {
+      const item = document.createElement("div");
+      item.className = "macro-item";
+      const shortcut = idx < 9 ? `Alt+${idx + 1}` : "—";
+      item.innerHTML = `
+        <span class="macro-key">${shortcut}</span>
+        <div class="macro-info">
+          <div class="macro-name">${escapeHtml(name)}</div>
+          <div class="macro-text" title="${escapeHtml(text)}">${escapeHtml(text)}</div>
+        </div>
+        <button data-m-act="insert" class="active">Insert</button>
+        <button data-m-act="delete" title="Delete macro">✕</button>
+      `;
+      item.querySelector('[data-m-act="insert"]').addEventListener("click", async () => {
+        closeMacrosModal();
+        await runAction(
+          "insert_macro",
+          { name, block: state.cursor.block, offset: state.cursor.offset },
+          true
+        );
+      });
+      item.querySelector('[data-m-act="delete"]').addEventListener("click", async () => {
+        await runAction("delete_macro", { name }, false);
+      });
+      list.appendChild(item);
+    });
+  }
+
+  // --- Background 60s Auto-Recovery ---
+  function formatClock(epochSec) {
+    const d = new Date(epochSec * 1000);
+    return d.toTimeString().slice(0, 8);
+  }
+
+  async function checkRecoveryStatus() {
+    try {
+      const info = await apiGet("/api/recovery/status");
+      if (info.exists) {
+        const when = info.savedAt ? formatClock(info.savedAt) : "recently";
+        const titlePart = info.title ? ` (“${info.title}”)` : "";
+        $("recovery-banner-text").textContent =
+          `Auto-recovery snapshot found${titlePart} — saved at ${when} (${info.blockCount || 0} blocks).`;
+        $("recovery-banner").classList.add("visible");
+      } else {
+        $("recovery-banner").classList.remove("visible");
+      }
+      if (info.lastAutoSaveAt) {
+        const pill = $("pill-autosave");
+        pill.textContent = `Auto-saved ${formatClock(info.lastAutoSaveAt)}`;
+        pill.classList.add("saved");
+      }
+    } catch (_err) {
+      // Non-fatal
+    }
+  }
+
+  async function saveRecoveryNow(force = false) {
+    if (!state) return;
+    if (!force && !state.dirty) return;
+    const pill = $("pill-autosave");
+    pill.textContent = "Auto-saving…";
+    pill.classList.remove("saved");
+    pill.classList.add("saving");
+    try {
+      const res = await apiPost("/api/recovery/save", {});
+      pill.classList.remove("saving");
+      pill.classList.add("saved");
+      pill.textContent = `Auto-saved ${formatClock(res.savedAt || Date.now() / 1000)}`;
+    } catch (_err) {
+      pill.classList.remove("saving");
+      pill.textContent = "Auto-save retry";
+    }
+  }
+
+  async function restoreRecovery() {
+    try {
+      const res = await apiPost("/api/recovery/restore", {});
+      state = res.state;
+      $("recovery-banner").classList.remove("visible");
+      pendingFocus = { block: 0, offset: 0 };
+      render();
+    } catch (err) {
+      $("status-msg").textContent = `Recovery restore failed: ${err.message}`;
+    }
+  }
+
+  async function discardRecovery() {
+    try {
+      await apiPost("/api/recovery/discard", {});
+      $("recovery-banner").classList.remove("visible");
+      $("status-msg").textContent = "Recovery snapshot discarded.";
+    } catch (err) {
+      $("status-msg").textContent = `Recovery discard failed: ${err.message}`;
+    }
+  }
+
   function render() {
     renderChrome();
-    renderCanvas();
+    if (cardsMode) {
+      renderCardsBoard();
+    } else {
+      renderCanvas();
+    }
+    if ($("breakdown-drawer").classList.contains("open")) {
+      renderBreakdownDrawer();
+    }
+    if ($("macros-modal").classList.contains("open")) {
+      renderMacrosModal();
+    }
   }
 
   function escapeHtml(s) {
@@ -1462,13 +2444,61 @@
     $("btn-ritual").addEventListener("click", () => runAction("toggle_ritual_mode", {}, false));
     $("btn-ritual-exit").addEventListener("click", () => runAction("toggle_ritual_mode", { enabled: false }, false));
     $("btn-ritual-new-act").addEventListener("click", () => runAction("new_act_segment", {}));
+    $("btn-ritual-cards").addEventListener("click", () => setCardsMode(!cardsMode));
+    $("btn-ritual-macros").addEventListener("click", () => openMacrosModal());
     $("ritual-theme-select").addEventListener("change", (e) =>
       runAction("set_ritual_theme", { theme: e.target.value }, false)
     );
 
+    // Index Cards board
+    $("btn-cards").addEventListener("click", () => setCardsMode(!cardsMode));
+    $("btn-cards-back").addEventListener("click", () => setCardsMode(false));
+    $("btn-cards-lock").addEventListener("click", () =>
+      runAction(state && state.scenesLocked ? "unlock_scenes" : "lock_scenes", {}, false)
+    );
+
+    // Breakdown drawer
+    $("btn-breakdown").addEventListener("click", () => {
+      const dr = $("breakdown-drawer");
+      if (dr.classList.contains("open")) {
+        dr.classList.remove("open");
+      } else {
+        openBreakdownDrawer(getCurrentSceneBlockIdx());
+      }
+    });
+    $("btn-close-breakdown").addEventListener("click", () => $("breakdown-drawer").classList.remove("open"));
+    $("bd-scene-select").addEventListener("change", (e) => {
+      breakdownSceneBlockIdx = Number(e.target.value);
+      renderBreakdownDrawer();
+    });
+
+    // Macros modal
+    $("btn-macros").addEventListener("click", () => openMacrosModal());
+    $("btn-close-macros").addEventListener("click", () => closeMacrosModal());
+    $("macros-modal").addEventListener("click", (e) => {
+      if (e.target === $("macros-modal")) closeMacrosModal();
+    });
+    $("btn-save-macro").addEventListener("click", async () => {
+      const name = $("macro-name-input").value.trim();
+      const text = $("macro-text-input").value;
+      if (!name || !text) {
+        $("status-msg").textContent = "Enter both a macro name and snippet text.";
+        return;
+      }
+      await runAction("add_macro", { name, text }, false);
+      $("macro-name-input").value = "";
+      $("macro-text-input").value = "";
+    });
+
+    // Auto-recovery banner & status pill
+    $("btn-recovery-restore").addEventListener("click", () => restoreRecovery());
+    $("btn-recovery-discard").addEventListener("click", () => discardRecovery());
+    $("pill-autosave").addEventListener("click", () => saveRecoveryNow(true));
+
     // Reports drawer
     $("btn-reports").addEventListener("click", () => {
       const dr = $("reports-drawer");
+      $("breakdown-drawer").classList.remove("open");
       dr.classList.toggle("open");
       if (dr.classList.contains("open")) loadReport(activeReportKind);
     });
@@ -1499,19 +2529,30 @@
       }
     });
 
-    // Drag & Drop anywhere
+    // Drag & Drop anywhere (files only — ignore internal Index Card drags)
     let dragDepth = 0;
+    const isFileDrag = (e) =>
+      draggingSceneIdx === null &&
+      e.dataTransfer &&
+      Array.from(e.dataTransfer.types || []).includes("Files");
+
     window.addEventListener("dragenter", (e) => {
+      if (!isFileDrag(e)) return;
       e.preventDefault();
       dragDepth++;
       $("drop-overlay").classList.add("visible");
     });
-    window.addEventListener("dragover", (e) => e.preventDefault());
-    window.addEventListener("dragleave", () => {
+    window.addEventListener("dragover", (e) => {
+      if (!isFileDrag(e)) return;
+      e.preventDefault();
+    });
+    window.addEventListener("dragleave", (e) => {
+      if (!isFileDrag(e)) return;
       dragDepth = Math.max(0, dragDepth - 1);
       if (dragDepth === 0) $("drop-overlay").classList.remove("visible");
     });
     window.addEventListener("drop", (e) => {
+      if (!isFileDrag(e)) return;
       e.preventDefault();
       dragDepth = 0;
       $("drop-overlay").classList.remove("visible");
@@ -1521,7 +2562,13 @@
     });
 
     // Global Keyboard Shortcuts
-    window.addEventListener("keydown", (e) => {
+    window.addEventListener("keydown", async (e) => {
+      if (e.key === "Escape" && $("macros-modal").classList.contains("open")) {
+        e.preventDefault();
+        closeMacrosModal();
+        return;
+      }
+
       const mod = e.ctrlKey || e.metaKey;
       if (mod && e.key.toLowerCase() === "d") {
         e.preventDefault();
@@ -1539,6 +2586,30 @@
       } else if (mod && e.shiftKey && e.key.toLowerCase() === "r") {
         e.preventDefault();
         runAction("toggle_ritual_mode", {}, false);
+      } else if (mod && e.shiftKey && e.key.toLowerCase() === "c") {
+        e.preventDefault();
+        setCardsMode(!cardsMode);
+      } else if (mod && e.shiftKey && e.key.toLowerCase() === "b") {
+        e.preventDefault();
+        const dr = $("breakdown-drawer");
+        if (dr.classList.contains("open")) dr.classList.remove("open");
+        else openBreakdownDrawer(getCurrentSceneBlockIdx());
+      } else if (mod && e.shiftKey && e.key.toLowerCase() === "m") {
+        e.preventDefault();
+        if ($("macros-modal").classList.contains("open")) closeMacrosModal();
+        else openMacrosModal();
+      } else if (e.altKey && !mod && /^[1-9]$/.test(e.key) && state && state.macros) {
+        const names = Object.keys(state.macros);
+        const idx = Number(e.key) - 1;
+        if (idx < names.length) {
+          e.preventDefault();
+          await flushPendingSync(state.cursor.block);
+          runAction(
+            "insert_macro",
+            { name: names[idx], block: state.cursor.block, offset: state.cursor.offset },
+            true
+          );
+        }
       }
     });
   }
@@ -1548,6 +2619,9 @@
     try {
       state = await apiGet("/api/state");
       render();
+      await checkRecoveryStatus();
+      if (autoSaveTimer) clearInterval(autoSaveTimer);
+      autoSaveTimer = setInterval(() => saveRecoveryNow(false), 60000);
     } catch (err) {
       $("status-msg").textContent = `Failed to load state: ${err.message}`;
     }
