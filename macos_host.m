@@ -17,6 +17,7 @@ static int find_free_port(void) {
     if (fd < 0) return 8765;
     struct sockaddr_in addr;
     memset(&addr, 0, sizeof(addr));
+    addr.sin_len = sizeof(addr);
     addr.sin_family = AF_INET;
     addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
     addr.sin_port = 0;
@@ -31,24 +32,37 @@ static int find_free_port(void) {
     return port;
 }
 
-static BOOL wait_for_port(int port, double timeoutSeconds) {
+static BOOL wait_for_server(int port, NSTask *task, double timeoutSeconds) {
+    NSURL *healthURL = [NSURL URLWithString:[NSString stringWithFormat:@"http://127.0.0.1:%d/api/state", port]];
+    NSURLSessionConfiguration *cfg = [NSURLSessionConfiguration ephemeralSessionConfiguration];
+    cfg.timeoutIntervalForRequest = 0.5;
+    NSURLSession *session = [NSURLSession sessionWithConfiguration:cfg];
+
     NSDate *deadline = [NSDate dateWithTimeIntervalSinceNow:timeoutSeconds];
     while ([deadline timeIntervalSinceNow] > 0) {
-        int fd = socket(AF_INET, SOCK_STREAM, 0);
-        if (fd >= 0) {
-            struct sockaddr_in addr;
-            memset(&addr, 0, sizeof(addr));
-            addr.sin_family = AF_INET;
-            addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
-            addr.sin_port = htons((uint16_t)port);
-            if (connect(fd, (struct sockaddr *)&addr, sizeof(addr)) == 0) {
-                close(fd);
-                return YES;
-            }
-            close(fd);
+        if (task && !task.isRunning) {
+            return NO;
         }
-        usleep(50000); // 50ms
+        dispatch_semaphore_t sem = dispatch_semaphore_create(0);
+        __block BOOL ok = NO;
+        NSURLSessionDataTask *dt = [session dataTaskWithURL:healthURL completionHandler:^(NSData *data, NSURLResponse *resp, NSError *err) {
+            if (!err && [resp isKindOfClass:[NSHTTPURLResponse class]]) {
+                NSHTTPURLResponse *hr = (NSHTTPURLResponse *)resp;
+                if (hr.statusCode == 200) {
+                    ok = YES;
+                }
+            }
+            dispatch_semaphore_signal(sem);
+        }];
+        [dt resume];
+        dispatch_semaphore_wait(sem, dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.6 * NSEC_PER_SEC)));
+        if (ok) {
+            [session invalidateAndCancel];
+            return YES;
+        }
+        usleep(100000); // 100ms
     }
+    [session invalidateAndCancel];
     return NO;
 }
 
@@ -194,7 +208,7 @@ static NSString *resolve_python(void) {
     [self setupMenus];
     [self startBackend];
 
-    if (!wait_for_port(self.port, 8.0)) {
+    if (!wait_for_server(self.port, self.serverTask, 12.0)) {
         NSAlert *alert = [[NSAlert alloc] init];
         alert.messageText = @"Slugline engine did not respond";
         alert.informativeText = @"Check ~/Library/Logs/Slugline.log for details.";
