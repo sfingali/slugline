@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "slugline"
+version = "1.0.0"
+description = "Slugline — Zero-dependency, offline-first screenwriting engine, curses TUI, and local Web/CRT GUI"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.scripts]
+slugline = "mm_next.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["mm_next*"]
+
+[tool.setuptools.package-data]
+mm_next = ["web_ui.html", "fonts/*.ttf", "fonts/*.TXT", "fonts/*.txt"]

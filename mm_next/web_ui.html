@@ -1,0 +1,1560 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Slugline</title>
+<style>
+  :root {
+    --bg-app: #181a1f;
+    --bg-panel: #20232a;
+    --bg-panel-alt: #272b34;
+    --border: #323744;
+    --text-ui: #e6e9ef;
+    --text-muted: #98a2b3;
+    --accent: #5b8def;
+    --accent-hover: #74a0f7;
+    --danger: #e55353;
+    --warn: #e5a93c;
+    --ok: #3fb97c;
+    --page-bg: #ffffff;
+    --page-text: #111317;
+    --page-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    --font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --font-script: "Courier New", Courier, "Liberation Mono", "Nimbus Mono L", monospace;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    background: var(--bg-app);
+    color: var(--text-ui);
+    font-family: var(--font-ui);
+    font-size: 13px;
+    overflow: hidden;
+  }
+
+  /* Layout Shell */
+  #app {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    width: 100vw;
+  }
+
+  /* Top Toolbar */
+  header.topbar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
+    background: var(--bg-panel);
+    border-bottom: 1px solid var(--border);
+    flex-wrap: wrap;
+    z-index: 20;
+  }
+
+  .brand {
+    font-weight: 800;
+    font-size: 15px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #fff;
+    padding-right: 10px;
+    border-right: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    user-select: none;
+  }
+  .brand-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--accent);
+    display: inline-block;
+  }
+
+  .title-input {
+    background: var(--bg-panel-alt);
+    border: 1px solid var(--border);
+    color: var(--text-ui);
+    border-radius: 4px;
+    padding: 4px 8px;
+    font-size: 13px;
+    font-weight: 600;
+    width: 180px;
+  }
+  .title-input:focus { outline: none; border-color: var(--accent); }
+
+  .toolbar-group {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding-left: 6px;
+    border-left: 1px solid var(--border);
+  }
+  .toolbar-group:first-of-type { border-left: none; padding-left: 0; }
+
+  button, select {
+    background: var(--bg-panel-alt);
+    color: var(--text-ui);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 4px 8px;
+    font-size: 12px;
+    cursor: pointer;
+    font-family: var(--font-ui);
+    transition: background 0.12s, border-color 0.12s;
+  }
+  button:hover, select:hover { background: #303643; border-color: #4a5266; }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  button.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+  button.ritual-btn {
+    background: #141414;
+    border-color: #555;
+    color: #33ff66;
+    font-family: var(--font-script);
+    font-weight: 700;
+  }
+  button.ritual-btn:hover { background: #1e2820; border-color: #33ff66; }
+
+  .el-btn kbd {
+    font-family: var(--font-script);
+    font-size: 10px;
+    opacity: 0.75;
+    margin-right: 3px;
+  }
+
+  .spacer { flex: 1; }
+
+  /* Element sub-bar */
+  .subbar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    background: #1c1f26;
+    border-bottom: 1px solid var(--border);
+    flex-wrap: wrap;
+    z-index: 19;
+  }
+
+  /* Main Workspace */
+  .workspace {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    position: relative;
+  }
+
+  /* Left Sidebar: Scenes & Acts */
+  aside.sidebar {
+    width: 260px;
+    min-width: 220px;
+    background: var(--bg-panel);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .sidebar-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--border);
+    font-weight: 700;
+    font-size: 11px;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+
+  .scene-actions {
+    display: flex;
+    gap: 4px;
+    padding: 6px 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  .scene-actions button { flex: 1; padding: 3px 4px; font-size: 11px; }
+
+  .scene-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 4px 0;
+  }
+
+  .scene-item {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    padding: 6px 10px;
+    cursor: pointer;
+    border-left: 3px solid transparent;
+    font-size: 12px;
+  }
+  .scene-item:hover { background: var(--bg-panel-alt); }
+  .scene-item.active {
+    background: #283145;
+    border-left-color: var(--accent);
+  }
+  .scene-item.omitted { opacity: 0.5; text-decoration: line-through; }
+  .scene-num {
+    font-family: var(--font-script);
+    font-weight: 700;
+    color: var(--accent);
+    min-width: 26px;
+  }
+  .scene-slug {
+    flex: 1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .scene-pg {
+    font-family: var(--font-script);
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
+  .segments-box {
+    border-top: 1px solid var(--border);
+    padding: 8px 10px;
+    background: #1b1e24;
+  }
+  .segment-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11px;
+    margin-bottom: 4px;
+  }
+  .seg-bar {
+    height: 4px;
+    background: #2f3542;
+    border-radius: 2px;
+    overflow: hidden;
+    margin-bottom: 6px;
+  }
+  .seg-bar-fill {
+    height: 100%;
+    background: var(--ok);
+    transition: width 0.2s;
+  }
+  .seg-bar-fill.warn { background: var(--warn); }
+  .seg-bar-fill.over { background: var(--danger); }
+
+  /* Center Page Canvas */
+  main.editor-canvas {
+    flex: 1;
+    overflow-y: auto;
+    padding: 28px 24px 80px 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 24px;
+    background: var(--bg-app);
+  }
+
+  .page-sheet {
+    width: 790px;
+    min-height: 1020px;
+    background: var(--page-bg);
+    color: var(--page-text);
+    box-shadow: var(--page-shadow);
+    border-radius: 2px;
+    padding: 48px 54px 56px 72px;
+    font-family: var(--font-script);
+    font-size: 15px;
+    line-height: 1.35;
+    position: relative;
+    transition: background-color 0.2s;
+  }
+
+  .page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13px;
+    color: #555;
+    margin-bottom: 16px;
+    min-height: 18px;
+    user-select: none;
+  }
+  .page-rev-badge {
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    opacity: 0.85;
+  }
+  .page-num { font-weight: 700; }
+
+  .page-break-divider {
+    width: 790px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: var(--text-muted);
+    font-family: var(--font-script);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    user-select: none;
+  }
+  .page-break-divider::before,
+  .page-break-divider::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* Block rows inside page */
+  .block-row {
+    display: grid;
+    grid-template-columns: 44px 1fr 44px 18px;
+    align-items: start;
+    position: relative;
+    margin-left: -44px;
+    margin-right: -32px;
+  }
+  .block-row.gap-before { margin-top: 1.35em; }
+  .block-row.is-active {
+    background: rgba(91, 141, 239, 0.07);
+    border-radius: 2px;
+  }
+
+  .scene-gutter {
+    font-weight: 700;
+    font-size: 14px;
+    color: #333;
+    user-select: none;
+    padding-top: 1px;
+  }
+  .scene-gutter.left { text-align: left; padding-right: 6px; }
+  .scene-gutter.right { text-align: right; padding-left: 6px; }
+
+  .rev-gutter {
+    text-align: right;
+    font-weight: 700;
+    color: #b42318;
+    user-select: none;
+  }
+
+  .block-cell {
+    position: relative;
+    min-width: 0;
+  }
+
+  .block-input {
+    width: 100%;
+    border: none;
+    outline: none;
+    resize: none;
+    overflow: hidden;
+    background: transparent;
+    color: inherit;
+    font-family: var(--font-script);
+    font-size: 15px;
+    line-height: 1.35;
+    padding: 0;
+    margin: 0;
+    display: block;
+    white-space: pre-wrap;
+    word-wrap: break-word;
+  }
+
+  /* Hollywood Element Indents (matching 60-col film geometry) */
+  .el-scene .block-input {
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+  .el-action .block-input {
+    padding-left: 0;
+  }
+  .el-character .block-input {
+    padding-left: 36.6%;
+    text-transform: uppercase;
+  }
+  .el-paren .block-input {
+    padding-left: 26.6%;
+    padding-right: 31%;
+  }
+  .el-dialogue .block-input {
+    padding-left: 16.6%;
+    padding-right: 25%;
+  }
+  .el-transition .block-input {
+    text-align: right;
+    text-transform: uppercase;
+  }
+  .el-shot .block-input {
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+  .el-general .block-input {
+    padding-left: 0;
+  }
+  .el-omitted .block-input {
+    color: #777;
+    font-style: italic;
+  }
+
+  .autocomplete-hint {
+    font-family: var(--font-script);
+    font-size: 12px;
+    color: #5b8def;
+    background: rgba(91, 141, 239, 0.12);
+    padding: 1px 6px;
+    border-radius: 3px;
+    display: inline-block;
+    margin-top: 2px;
+    user-select: none;
+  }
+
+  .synthetic-row {
+    display: grid;
+    grid-template-columns: 44px 1fr 44px 18px;
+    margin-left: -44px;
+    margin-right: -32px;
+    color: #555;
+    user-select: none;
+  }
+  .synthetic-text {
+    white-space: pre;
+    font-family: var(--font-script);
+    font-size: 15px;
+  }
+
+  .cont-slice {
+    cursor: pointer;
+    opacity: 0.92;
+  }
+
+  /* Dual Dialogue Two-Column Container */
+  .dual-container {
+    display: grid;
+    grid-template-columns: 44px 1fr 1fr 44px 18px;
+    gap: 0 18px;
+    margin-top: 1.35em;
+    margin-left: -44px;
+    margin-right: -32px;
+    padding: 4px 0;
+    border-top: 1px dashed rgba(91, 141, 239, 0.3);
+    border-bottom: 1px dashed rgba(91, 141, 239, 0.3);
+  }
+  .dual-col {
+    min-width: 0;
+  }
+  .dual-col .block-input {
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+  }
+  .dual-col .el-character .block-input {
+    text-align: center;
+    text-transform: uppercase;
+  }
+  .dual-col .el-paren .block-input {
+    text-align: center;
+  }
+
+  /* Right Drawer: Production Reports */
+  aside.drawer {
+    width: 440px;
+    max-width: 90vw;
+    background: var(--bg-panel);
+    border-left: 1px solid var(--border);
+    display: none;
+    flex-direction: column;
+    z-index: 25;
+  }
+  aside.drawer.open { display: flex; }
+
+  .drawer-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    font-weight: 700;
+  }
+  .drawer-tabs {
+    display: flex;
+    gap: 4px;
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--border);
+    flex-wrap: wrap;
+  }
+  .drawer-body {
+    flex: 1;
+    overflow: auto;
+    padding: 12px;
+  }
+
+  table.report-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+  }
+  table.report-table th, table.report-table td {
+    border: 1px solid var(--border);
+    padding: 5px 6px;
+    text-align: left;
+  }
+  table.report-table th {
+    background: var(--bg-panel-alt);
+    color: var(--text-muted);
+    font-weight: 600;
+    position: sticky;
+    top: 0;
+  }
+  .dood-cell { text-align: center !important; font-weight: 700; color: var(--ok); }
+
+  /* Bottom Status Bar */
+  footer.statusbar {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 4px 12px;
+    background: #13151a;
+    border-top: 1px solid var(--border);
+    font-size: 11px;
+    color: var(--text-muted);
+    user-select: none;
+  }
+  .status-msg { color: var(--text-ui); flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pill {
+    padding: 1px 6px;
+    border-radius: 3px;
+    background: var(--bg-panel-alt);
+    color: var(--text-ui);
+    font-family: var(--font-script);
+  }
+
+  /* Drag and Drop Overlay */
+  #drop-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.85);
+    border: 3px dashed var(--accent);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 20px;
+    font-weight: 700;
+    color: #fff;
+  }
+  #drop-overlay.visible { display: flex; }
+
+  /* =========================================================
+     DOS RITUAL MODE — Zero-chrome 80-col CRT Phosphor Aesthetic
+     ========================================================= */
+  body.ritual-on {
+    --crt-fg: #f0f0f0;
+    --crt-bg: #000000;
+    --crt-dim: #8a8a8a;
+    --crt-glow: rgba(240, 240, 240, 0.18);
+    background: var(--crt-bg);
+    color: var(--crt-fg);
+    font-family: var(--font-script);
+  }
+  body.ritual-on.theme-crt-amber {
+    --crt-fg: #ffb000;
+    --crt-bg: #0a0600;
+    --crt-dim: #9c6b00;
+    --crt-glow: rgba(255, 176, 0, 0.25);
+  }
+  body.ritual-on.theme-crt-green {
+    --crt-fg: #33ff66;
+    --crt-bg: #000a02;
+    --crt-dim: #1d8a39;
+    --crt-glow: rgba(51, 255, 102, 0.25);
+  }
+
+  body.ritual-on::after {
+    content: "";
+    pointer-events: none;
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(
+      to bottom,
+      rgba(255, 255, 255, 0.03) 0px,
+      rgba(255, 255, 255, 0.03) 1px,
+      transparent 1px,
+      transparent 3px
+    );
+    z-index: 90;
+  }
+
+  body.ritual-on header.topbar,
+  body.ritual-on .subbar,
+  body.ritual-on aside.sidebar {
+    display: none !important;
+  }
+
+  #ritual-bar {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 6px 14px;
+    background: var(--crt-bg);
+    border-bottom: 1px solid var(--crt-dim);
+    color: var(--crt-fg);
+    font-family: var(--font-script);
+    font-size: 12px;
+    text-shadow: 0 0 6px var(--crt-glow);
+  }
+  body.ritual-on #ritual-bar { display: flex; }
+
+  body.ritual-on #ritual-bar button,
+  body.ritual-on #ritual-bar select {
+    background: var(--crt-bg);
+    color: var(--crt-fg);
+    border: 1px solid var(--crt-dim);
+    font-family: var(--font-script);
+    border-radius: 0;
+  }
+  body.ritual-on #ritual-bar button:hover {
+    background: var(--crt-fg);
+    color: var(--crt-bg);
+  }
+
+  body.ritual-on main.editor-canvas {
+    background: var(--crt-bg);
+    padding: 16px 12px 60px 12px;
+    gap: 12px;
+  }
+
+  body.ritual-on .page-sheet {
+    width: 80ch;
+    max-width: 96vw;
+    min-height: auto;
+    background: var(--crt-bg) !important;
+    color: var(--crt-fg);
+    box-shadow: none;
+    border: 1px solid var(--crt-dim);
+    padding: 18px 24px;
+    text-shadow: 0 0 5px var(--crt-glow);
+  }
+
+  body.ritual-on .page-header,
+  body.ritual-on .scene-gutter,
+  body.ritual-on .synthetic-row,
+  body.ritual-on .page-break-divider {
+    color: var(--crt-dim);
+  }
+  body.ritual-on .rev-gutter { color: var(--crt-fg); }
+  body.ritual-on .block-row.is-active {
+    background: rgba(255, 255, 255, 0.06);
+  }
+  body.ritual-on .autocomplete-hint {
+    color: var(--crt-bg);
+    background: var(--crt-fg);
+  }
+  body.ritual-on footer.statusbar {
+    background: var(--crt-bg);
+    border-top: 1px solid var(--crt-dim);
+    color: var(--crt-fg);
+    font-family: var(--font-script);
+  }
+  body.ritual-on .pill {
+    background: transparent;
+    border: 1px solid var(--crt-dim);
+    color: var(--crt-fg);
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- Minimalist DOS Ritual Mode Bar (visible only in Ritual Mode) -->
+  <div id="ritual-bar">
+    <div>
+      <strong>SLUGLINE // DOS RITUAL MODE</strong>
+      <span style="margin-left:10px;opacity:0.8">F1:SCN F2:ACT F3:CHR F4:PRN F5:DLG F6:TRN | TAB:AUTO/CYCLE | CTRL+D:DUAL</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;">
+      <span id="ritual-cap-badge">ACT I: 1 / 40 pp</span>
+      <button id="btn-ritual-new-act" title="Start a new 30-40 page Act Segment">+ NEW ACT</button>
+      <select id="ritual-theme-select" title="CRT Phosphor Theme">
+        <option value="mono-white">MONO WHITE</option>
+        <option value="crt-amber">CRT AMBER</option>
+        <option value="crt-green">CRT GREEN</option>
+      </select>
+      <button id="btn-ritual-exit">EXIT RITUAL</button>
+    </div>
+  </div>
+
+  <!-- Standard Top Bar -->
+  <header class="topbar">
+    <div class="brand"><span class="brand-dot"></span>Slugline</div>
+    <input id="meta-title" class="title-input" type="text" placeholder="Untitled Screenplay" title="Screenplay Title">
+
+    <div class="toolbar-group">
+      <button id="btn-undo" title="Undo (Ctrl+Z)">Undo</button>
+      <button id="btn-redo" title="Redo (Ctrl+Y)">Redo</button>
+    </div>
+
+    <div class="toolbar-group">
+      <button id="btn-lock-scenes" title="Lock/Unlock Scene Numbers">Lock Scenes</button>
+      <button id="btn-lock-pages" title="Lock/Unlock Pages (A/B Overflow)">Lock Pages</button>
+      <select id="rev-select" title="Active Revision Set"></select>
+      <button id="btn-add-rev" title="Add Next Hollywood Revision Color">+ Rev</button>
+    </div>
+
+    <div class="toolbar-group">
+      <button id="btn-import" title="Import .SCR (v3/v4/v5), .FDX, Fountain, .SEN, .mmx">Import…</button>
+      <input id="file-input" type="file" accept=".scr,.SCR,.fdx,.fountain,.sen,.mmx,.txt" style="display:none">
+      <select id="export-select" title="Export Screenplay">
+        <option value="">Export…</option>
+        <option value="pdf">PDF (Standard)</option>
+        <option value="pdf-tinted">PDF (Tinted Revisions)</option>
+        <option value="fdx">Final Draft (.fdx)</option>
+        <option value="fountain">Fountain (.fountain)</option>
+        <option value="mmx">Slugline Native (.mmx)</option>
+        <option value="scr4">DOS Movie Master v4 (.SCR)</option>
+        <option value="scr3">DOS Movie Master v3 (.SCR)</option>
+        <option value="scr5">Windows Movie Master v5 (.SCR)</option>
+      </select>
+    </div>
+
+    <div class="spacer"></div>
+
+    <button id="btn-reports" title="Production Reports Drawer">Reports</button>
+    <button id="btn-ritual" class="ritual-btn" title="Toggle DOS Ritual Mode (Ctrl+Shift+R)">DOS RITUAL</button>
+  </header>
+
+  <!-- Element Ergonomics Bar -->
+  <div class="subbar">
+    <button class="el-btn" data-el="scene"><kbd>F1</kbd>Scene</button>
+    <button class="el-btn" data-el="action"><kbd>F2</kbd>Action</button>
+    <button class="el-btn" data-el="character"><kbd>F3</kbd>Character</button>
+    <button class="el-btn" data-el="paren"><kbd>F4</kbd>Paren</button>
+    <button class="el-btn" data-el="dialogue"><kbd>F5</kbd>Dialogue</button>
+    <button class="el-btn" data-el="transition"><kbd>F6</kbd>Transition</button>
+    <div class="toolbar-group">
+      <button id="btn-dual" title="Toggle Dual Dialogue (Ctrl+D)">Dual Dialogue</button>
+      <button id="btn-add-block" title="Insert New Block Below">+ Block</button>
+      <button id="btn-del-block" title="Delete Active Block">Delete Block</button>
+    </div>
+    <div class="spacer"></div>
+    <span style="color:var(--text-muted);font-size:11px;">Drag &amp; drop .SCR / .FDX / .fountain / .SEN / .mmx anywhere</span>
+  </div>
+
+  <!-- Main Workspace -->
+  <div class="workspace">
+    <!-- Scene List & Segments Sidebar -->
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <span>Scenes</span>
+        <span id="scene-count-badge">0</span>
+      </div>
+      <div class="scene-actions">
+        <button id="btn-scene-up" title="Move Current Scene Up">▲ Move</button>
+        <button id="btn-scene-down" title="Move Current Scene Down">▼ Move</button>
+        <button id="btn-scene-omit" title="Omit Current Scene">Omit</button>
+      </div>
+      <div id="scene-list" class="scene-list"></div>
+
+      <div class="segments-box">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+          <strong style="font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:var(--text-muted);">Act Segments</strong>
+          <button id="btn-new-segment" style="padding:2px 6px;font-size:11px;">+ Act</button>
+        </div>
+        <div id="segments-list"></div>
+      </div>
+    </aside>
+
+    <!-- Screenplay Page View -->
+    <main id="editor-canvas" class="editor-canvas"></main>
+
+    <!-- Production Reports Drawer -->
+    <aside id="reports-drawer" class="drawer">
+      <div class="drawer-header">
+        <span>Production Reports</span>
+        <div style="display:flex;gap:6px;align-items:center;">
+          <select id="report-scope" title="Report Scope">
+            <option value="global">Global</option>
+            <option value="current">Current Act</option>
+            <option value="forward">Forward</option>
+          </select>
+          <button id="btn-close-reports">✕</button>
+        </div>
+      </div>
+      <div class="drawer-tabs">
+        <button class="rep-tab active" data-kind="scene">Scene</button>
+        <button class="rep-tab" data-kind="character">Character</button>
+        <button class="rep-tab" data-kind="dood">DOOD</button>
+        <button class="rep-tab" data-kind="location">Location</button>
+        <button class="rep-tab" data-kind="revision">Revision</button>
+      </div>
+      <div id="report-body" class="drawer-body"></div>
+    </aside>
+  </div>
+
+  <!-- Status Bar -->
+  <footer class="statusbar">
+    <span id="status-msg" class="status-msg">Ready.</span>
+    <span id="pill-element" class="pill">ACTION</span>
+    <span id="pill-pages" class="pill">1 pp</span>
+    <span id="pill-roles" class="pill">0 roles</span>
+    <span id="pill-actcap" class="pill">ACT I: 1/40pp</span>
+  </footer>
+</div>
+
+<!-- Drag & Drop Overlay -->
+<div id="drop-overlay">
+  <div>Drop Screenplay File to Import</div>
+  <div style="font-size:13px;font-weight:400;opacity:0.8;">Supports DOS/Win .SCR (v3/v4/v5), .FDX, Fountain, .SEN, and .mmx</div>
+</div>
+
+<script>
+(() => {
+  "use strict";
+
+  let state = null;
+  let activeReportKind = "scene";
+  let syncTimers = new Map();
+  let pendingFocus = null; // { block, offset }
+
+  const $ = (id) => document.getElementById(id);
+
+  async function apiGet(url) {
+    const res = await fetch(url, { cache: "no-store" });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+    return data;
+  }
+
+  async function apiPost(url, body) {
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+    return data;
+  }
+
+  async function runAction(action, params = {}, focusAfter = true) {
+    try {
+      const res = await apiPost("/api/action", { action, ...params });
+      state = res.state;
+      if (focusAfter) {
+        pendingFocus = { block: state.cursor.block, offset: state.cursor.offset };
+      }
+      render();
+      if ($("reports-drawer").classList.contains("open")) {
+        loadReport(activeReportKind);
+      }
+      return res;
+    } catch (err) {
+      $("status-msg").textContent = `Error: ${err.message}`;
+    }
+  }
+
+  function autoResize(el) {
+    el.style.height = "auto";
+    el.style.height = Math.max(20, el.scrollHeight) + "px";
+  }
+
+  function scheduleTextSync(blockIdx, text, offset) {
+    if (syncTimers.has(blockIdx)) clearTimeout(syncTimers.get(blockIdx));
+    const t = setTimeout(async () => {
+      syncTimers.delete(blockIdx);
+      try {
+        const res = await apiPost("/api/action", {
+          action: "update_block",
+          index: blockIdx,
+          text,
+          offset,
+          coalesce: true,
+        });
+        const prevPages = state ? state.layout.pageCount : 0;
+        const prevDual = state && state.blocks[blockIdx] ? state.blocks[blockIdx].dualGroup : null;
+        const nextDual = res.state.blocks[blockIdx] ? res.state.blocks[blockIdx].dualGroup : null;
+        state = res.state;
+        // Re-render full canvas only if page count or structure changed, else update chrome & hints lightly
+        if (state.layout.pageCount !== prevPages || prevDual !== nextDual) {
+          pendingFocus = { block: blockIdx, offset };
+          render();
+        } else {
+          renderChrome();
+          updateAutocompleteHint(blockIdx);
+        }
+      } catch (err) {
+        $("status-msg").textContent = `Sync error: ${err.message}`;
+      }
+    }, 140);
+    syncTimers.set(blockIdx, t);
+  }
+
+  async function flushPendingSync(blockIdx) {
+    if (syncTimers.has(blockIdx)) {
+      clearTimeout(syncTimers.get(blockIdx));
+      syncTimers.delete(blockIdx);
+      const ta = document.querySelector(`textarea[data-block="${blockIdx}"]`);
+      if (ta) {
+        await apiPost("/api/action", {
+          action: "update_block",
+          index: blockIdx,
+          text: ta.value,
+          offset: ta.selectionStart || 0,
+          coalesce: false,
+        });
+      }
+    }
+  }
+
+  function updateAutocompleteHint(blockIdx) {
+    document.querySelectorAll(".autocomplete-hint").forEach((n) => n.remove());
+    if (!state || !state.autocomplete || state.cursor.block !== blockIdx) return;
+    const cell = document.querySelector(`.block-cell[data-block="${blockIdx}"]`);
+    if (!cell) return;
+    const hint = document.createElement("div");
+    hint.className = "autocomplete-hint";
+    hint.textContent = `Tab → +${state.autocomplete}`;
+    cell.appendChild(hint);
+  }
+
+  function renderChrome() {
+    if (!state) return;
+
+    // Ritual Mode body classes
+    const rm = state.ritualMode || {};
+    document.body.classList.toggle("ritual-on", Boolean(rm.enabled));
+    document.body.classList.remove("theme-mono-white", "theme-crt-amber", "theme-crt-green");
+    document.body.classList.add(`theme-${rm.theme || "mono-white"}`);
+    $("ritual-theme-select").value = rm.theme || "mono-white";
+
+    // Title
+    const titleEl = $("meta-title");
+    if (document.activeElement !== titleEl) {
+      titleEl.value = state.meta.title || "";
+    }
+    document.title = state.meta.title ? `${state.meta.title} — Slugline` : "Slugline";
+
+    // Buttons state
+    $("btn-undo").disabled = !state.canUndo;
+    $("btn-redo").disabled = !state.canRedo;
+    $("btn-lock-scenes").classList.toggle("active", state.scenesLocked);
+    $("btn-lock-scenes").textContent = state.scenesLocked ? "Scenes Locked" : "Lock Scenes";
+    $("btn-lock-pages").classList.toggle("active", state.pagesLocked);
+    $("btn-lock-pages").textContent = state.pagesLocked ? "Pages Locked" : "Lock Pages";
+
+    // Active element highlight
+    const curBlk = state.blocks[state.cursor.block];
+    const curType = curBlk ? curBlk.type : "action";
+    document.querySelectorAll(".el-btn").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.el === curType);
+    });
+    $("btn-dual").classList.toggle("active", Boolean(curBlk && curBlk.dualGroup));
+
+    // Revision sets dropdown
+    const revSel = $("rev-select");
+    revSel.innerHTML = "";
+    const offOpt = document.createElement("option");
+    offOpt.value = "";
+    offOpt.textContent = "Revisions: Off";
+    revSel.appendChild(offOpt);
+    for (const rs of state.revisionSets) {
+      const opt = document.createElement("option");
+      opt.value = rs.id;
+      opt.textContent = `${rs.name}${rs.mark ? " (" + rs.mark + ")" : ""}`;
+      revSel.appendChild(opt);
+    }
+    revSel.value = state.revisionMode && state.activeRevisionId ? state.activeRevisionId : "";
+
+    // Scene list
+    $("scene-count-badge").textContent = String(state.scenes.length);
+    const scList = $("scene-list");
+    scList.innerHTML = "";
+    for (const sc of state.scenes) {
+      const div = document.createElement("div");
+      div.className = "scene-item" + (sc.omitted ? " omitted" : "");
+      if (curBlk && state.cursor.block >= sc.blockIdx) {
+        // highlight nearest preceding scene
+        div.dataset.sceneIdx = sc.blockIdx;
+      }
+      div.innerHTML = `<span class="scene-num">${escapeHtml(sc.sceneNumber)}</span>
+        <span class="scene-slug">${escapeHtml(sc.slugline)}</span>
+        <span class="scene-pg">p.${escapeHtml(sc.pageLabel)}</span>`;
+      div.addEventListener("click", () => {
+        pendingFocus = { block: sc.blockIdx, offset: 0 };
+        runAction("set_cursor", { block: sc.blockIdx, offset: 0 }, true);
+      });
+      scList.appendChild(div);
+    }
+    // Mark active scene item
+    let activeScNode = null;
+    scList.querySelectorAll(".scene-item").forEach((n) => {
+      if (n.dataset.sceneIdx !== undefined) activeScNode = n;
+    });
+    if (activeScNode) activeScNode.classList.add("active");
+
+    // Segments / Act Cap
+    const segList = $("segments-list");
+    segList.innerHTML = "";
+    const stats = state.segmentStats || [];
+    for (const st of stats) {
+      const pct = Math.min(100, Math.round((st.pages / Math.max(1, st.cap)) * 100));
+      const cls = st.pages >= st.cap ? "over" : st.pages >= st.cap * 0.8 ? "warn" : "";
+      const row = document.createElement("div");
+      row.innerHTML = `<div class="segment-row"><span>${escapeHtml(st.title)}</span><span>${st.pages} / ${st.cap} pp</span></div>
+        <div class="seg-bar"><div class="seg-bar-fill ${cls}" style="width:${pct}%"></div></div>`;
+      segList.appendChild(row);
+    }
+    if (stats.length) {
+      const curSeg = stats[stats.length - 1];
+      const capText = `${curSeg.title}: ${curSeg.pages} / ${curSeg.cap} pp (${(rm.enforceCap || "soft").toUpperCase()})`;
+      $("ritual-cap-badge").textContent = capText;
+      $("pill-actcap").textContent = `${curSeg.title}: ${curSeg.pages}/${curSeg.cap}pp`;
+    }
+
+    // Status bar
+    $("status-msg").textContent = state.status || "Ready.";
+    $("pill-element").textContent = curType.toUpperCase();
+    $("pill-pages").textContent = `${state.layout.pageCount} pp`;
+    $("pill-roles").textContent = `${state.roles.length} roles`;
+  }
+
+  function createEditableTextarea(blk, isActive) {
+    const ta = document.createElement("textarea");
+    ta.className = "block-input";
+    ta.rows = 1;
+    ta.dataset.block = String(blk.index);
+    ta.value = blk.text;
+    ta.placeholder = blk.type === "scene" ? "INT. LOCATION - DAY" : blk.type === "character" ? "CHARACTER" : "";
+
+    ta.addEventListener("focus", () => {
+      document.querySelectorAll(".block-row.is-active").forEach((r) => r.classList.remove("is-active"));
+      const rowEl = ta.closest(".block-row");
+      if (rowEl) rowEl.classList.add("is-active");
+      if (state && state.cursor.block !== blk.index) {
+        state.cursor.block = blk.index;
+        state.cursor.offset = ta.selectionStart || 0;
+        renderChrome();
+      }
+    });
+
+    ta.addEventListener("input", () => {
+      autoResize(ta);
+      if (state && state.blocks[blk.index]) {
+        state.blocks[blk.index].text = ta.value;
+      }
+      scheduleTextSync(blk.index, ta.value, ta.selectionStart || 0);
+    });
+
+    ta.addEventListener("keydown", async (e) => {
+      const idx = blk.index;
+      const off = ta.selectionStart || 0;
+
+      // F1-F6 Element keys
+      const fMap = { F1: "scene", F2: "action", F3: "character", F4: "paren", F5: "dialogue", F6: "transition" };
+      if (fMap[e.key]) {
+        e.preventDefault();
+        await flushPendingSync(idx);
+        await runAction("element_key", { type: fMap[e.key], index: idx, offset: off, convert_only: false });
+        return;
+      }
+
+      // Enter -> Easytype flow
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        await flushPendingSync(idx);
+        await runAction("press_enter", { index: idx, offset: off });
+        return;
+      }
+
+      // Tab -> Autocomplete / Cycle Element
+      if (e.key === "Tab") {
+        e.preventDefault();
+        await flushPendingSync(idx);
+        await runAction("press_tab", { index: idx, offset: off, reverse: e.shiftKey });
+        return;
+      }
+
+      // Backspace at offset 0 -> delete empty block or join with previous
+      if (e.key === "Backspace" && off === 0 && ta.selectionEnd === 0 && idx > 0) {
+        if (!ta.value) {
+          e.preventDefault();
+          await runAction("delete_block", { index: idx });
+          return;
+        }
+      }
+
+      // ArrowUp / ArrowDown across blocks
+      if (e.key === "ArrowUp" && off === 0 && idx > 0) {
+        const prevTa = document.querySelector(`textarea[data-block="${idx - 1}"]`);
+        if (prevTa) {
+          e.preventDefault();
+          prevTa.focus();
+          prevTa.setSelectionRange(prevTa.value.length, prevTa.value.length);
+        }
+      } else if (e.key === "ArrowDown" && off === ta.value.length && idx + 1 < state.blocks.length) {
+        const nextTa = document.querySelector(`textarea[data-block="${idx + 1}"]`);
+        if (nextTa) {
+          e.preventDefault();
+          nextTa.focus();
+          nextTa.setSelectionRange(0, 0);
+        }
+      }
+    });
+
+    requestAnimationFrame(() => autoResize(ta));
+    return ta;
+  }
+
+  function renderCanvas() {
+    const canvas = $("editor-canvas");
+    canvas.innerHTML = "";
+    if (!state) return;
+
+    const renderedEditableBlocks = new Set();
+    const { pages, rows } = state.layout;
+    const isRitual = Boolean(state.ritualMode && state.ritualMode.enabled);
+
+    pages.forEach((page, pIdx) => {
+      if (pIdx > 0) {
+        const div = document.createElement("div");
+        div.className = "page-break-divider";
+        div.textContent = `PAGE ${page.label}${page.hasRevisions && page.revisionName ? " · " + page.revisionName : ""}`;
+        canvas.appendChild(div);
+      }
+
+      const sheet = document.createElement("section");
+      sheet.className = "page-sheet";
+      sheet.dataset.page = page.label;
+      if (!isRitual && page.hasRevisions && page.revisionColor) {
+        sheet.style.backgroundColor = page.revisionColor;
+      }
+
+      const hdr = document.createElement("div");
+      hdr.className = "page-header";
+      hdr.innerHTML = `<span class="page-rev-badge">${
+        page.hasRevisions && page.revisionName
+          ? escapeHtml(page.revisionName + (page.revisionDate ? " — " + page.revisionDate : ""))
+          : ""
+      }</span><span class="page-num">${pIdx > 0 || state.pagesLocked ? escapeHtml(page.label) + "." : "1."}</span>`;
+      sheet.appendChild(hdr);
+
+      let rIdx = page.startRow;
+      let pendingGap = false;
+
+      while (rIdx < page.endRow) {
+        const row = rows[rIdx];
+
+        // Blank spacer row
+        if (row.blockIdx < 0 && row.rightBlockIdx < 0 && !row.syntheticText) {
+          pendingGap = true;
+          rIdx++;
+          continue;
+        }
+
+        // Synthetic row like (MORE), (CONT'D), CONTINUED:
+        if (row.blockIdx < 0 && row.rightBlockIdx < 0 && row.syntheticText) {
+          const sRow = document.createElement("div");
+          sRow.className = "synthetic-row";
+          const pad = " ".repeat(Math.max(0, row.indent));
+          sRow.innerHTML = `<span></span><span class="synthetic-text">${escapeHtml(pad + row.syntheticText)}</span><span></span><span></span>`;
+          sheet.appendChild(sRow);
+          pendingGap = false;
+          rIdx++;
+          continue;
+        }
+
+        // Dual Dialogue Group
+        const bLeft = row.blockIdx >= 0 ? state.blocks[row.blockIdx] : null;
+        const bRight = row.rightBlockIdx >= 0 ? state.blocks[row.rightBlockIdx] : null;
+        const dualGroup = (bLeft && bLeft.dualGroup) || (bRight && bRight.dualGroup);
+
+        if (dualGroup) {
+          const leftIds = [];
+          const rightIds = [];
+          let dualRevMark = "";
+          while (rIdx < page.endRow) {
+            const rr = rows[rIdx];
+            const bl = rr.blockIdx >= 0 ? state.blocks[rr.blockIdx] : null;
+            const br = rr.rightBlockIdx >= 0 ? state.blocks[rr.rightBlockIdx] : null;
+            const g = (bl && bl.dualGroup) || (br && br.dualGroup);
+            if (g !== dualGroup) break;
+            if (rr.blockIdx >= 0 && !leftIds.includes(rr.blockIdx)) leftIds.push(rr.blockIdx);
+            if (rr.rightBlockIdx >= 0 && !rightIds.includes(rr.rightBlockIdx)) rightIds.push(rr.rightBlockIdx);
+            if (rr.revisionMark) dualRevMark = rr.revisionMark;
+            rIdx++;
+          }
+
+          const dBox = document.createElement("div");
+          dBox.className = "dual-container";
+          dBox.innerHTML = `<span></span>`;
+
+          const leftCol = document.createElement("div");
+          leftCol.className = "dual-col";
+          for (const bi of leftIds) {
+            const blk = state.blocks[bi];
+            const wrap = document.createElement("div");
+            wrap.className = `block-cell el-${blk.type}`;
+            wrap.dataset.block = String(bi);
+            if (!renderedEditableBlocks.has(bi)) {
+              renderedEditableBlocks.add(bi);
+              wrap.appendChild(createEditableTextarea(blk, state.cursor.block === bi));
+            }
+            leftCol.appendChild(wrap);
+          }
+
+          const rightCol = document.createElement("div");
+          rightCol.className = "dual-col";
+          for (const bi of rightIds) {
+            const blk = state.blocks[bi];
+            const wrap = document.createElement("div");
+            wrap.className = `block-cell el-${blk.type}`;
+            wrap.dataset.block = String(bi);
+            if (!renderedEditableBlocks.has(bi)) {
+              renderedEditableBlocks.add(bi);
+              wrap.appendChild(createEditableTextarea(blk, state.cursor.block === bi));
+            }
+            rightCol.appendChild(wrap);
+          }
+
+          dBox.appendChild(leftCol);
+          dBox.appendChild(rightCol);
+          const rightGutter = document.createElement("span");
+          const revGutter = document.createElement("span");
+          revGutter.className = "rev-gutter";
+          revGutter.textContent = dualRevMark;
+          dBox.appendChild(rightGutter);
+          dBox.appendChild(revGutter);
+          sheet.appendChild(dBox);
+          pendingGap = false;
+          continue;
+        }
+
+        // Standard single-column block (consume all contiguous rows of this block on this page)
+        const bi = row.blockIdx;
+        const blk = state.blocks[bi];
+        const firstSceneLabel = row.sceneLabel || "";
+        let revMark = row.revisionMark || "";
+        const sliceTexts = [];
+        while (rIdx < page.endRow && rows[rIdx].blockIdx === bi && rows[rIdx].rightBlockIdx < 0) {
+          if (rows[rIdx].revisionMark) revMark = rows[rIdx].revisionMark;
+          sliceTexts.push(rows[rIdx].text);
+          rIdx++;
+        }
+
+        const rowDiv = document.createElement("div");
+        rowDiv.className =
+          `block-row el-${blk.type}` +
+          (blk.omitted ? " el-omitted" : "") +
+          (pendingGap ? " gap-before" : "") +
+          (state.cursor.block === bi ? " is-active" : "");
+
+        const leftScene = document.createElement("span");
+        leftScene.className = "scene-gutter left";
+        leftScene.textContent = firstSceneLabel;
+
+        const cell = document.createElement("div");
+        cell.className = "block-cell";
+        cell.dataset.block = String(bi);
+
+        if (!renderedEditableBlocks.has(bi)) {
+          renderedEditableBlocks.add(bi);
+          const ta = createEditableTextarea(blk, state.cursor.block === bi);
+          cell.appendChild(ta);
+        } else {
+          // Continuation slice on a subsequent page after (MORE) / (CONT'D)
+          const cont = document.createElement("div");
+          cont.className = "block-input cont-slice";
+          cont.textContent = sliceTexts.join(" ");
+          cont.title = "Continuation from previous page — click to edit block";
+          cont.addEventListener("click", () => {
+            const orig = document.querySelector(`textarea[data-block="${bi}"]`);
+            if (orig) orig.focus();
+          });
+          cell.appendChild(cont);
+        }
+
+        const rightScene = document.createElement("span");
+        rightScene.className = "scene-gutter right";
+        rightScene.textContent = firstSceneLabel;
+
+        const revEl = document.createElement("span");
+        revEl.className = "rev-gutter";
+        revEl.textContent = revMark;
+
+        rowDiv.appendChild(leftScene);
+        rowDiv.appendChild(cell);
+        rowDiv.appendChild(rightScene);
+        rowDiv.appendChild(revEl);
+        sheet.appendChild(rowDiv);
+        pendingGap = false;
+      }
+
+      canvas.appendChild(sheet);
+    });
+
+    if (pendingFocus) {
+      const { block, offset } = pendingFocus;
+      pendingFocus = null;
+      const ta = document.querySelector(`textarea[data-block="${block}"]`);
+      if (ta) {
+        ta.focus();
+        const pos = Math.min(offset, ta.value.length);
+        ta.setSelectionRange(pos, pos);
+      }
+      updateAutocompleteHint(block);
+    }
+  }
+
+  function render() {
+    renderChrome();
+    renderCanvas();
+  }
+
+  function escapeHtml(s) {
+    return String(s ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  // --- Production Reports ---
+  async function loadReport(kind) {
+    activeReportKind = kind;
+    document.querySelectorAll(".rep-tab").forEach((b) => {
+      b.classList.toggle("active", b.dataset.kind === kind);
+    });
+    const scope = $("report-scope").value;
+    const body = $("report-body");
+    body.innerHTML = `<div style="color:var(--text-muted)">Loading ${escapeHtml(kind)} report…</div>`;
+    try {
+      const res = await apiGet(`/api/report?kind=${encodeURIComponent(kind)}&scope=${encodeURIComponent(scope)}`);
+      const d = res.data;
+      if (kind === "scene") {
+        let html = `<div style="margin-bottom:8px;display:flex;justify-content:flex-end;">
+          <button id="btn-copy-csv">Download CSV</button>
+        </div>
+        <table class="report-table"><thead><tr><th>Sc</th><th>Pg</th><th>8ths</th><th>I/E</th><th>Location</th><th>Time</th><th>Cast</th></tr></thead><tbody>`;
+        for (const r of d.rows) {
+          html += `<tr><td>${escapeHtml(r.sceneNumber)}</td><td>${escapeHtml(r.pageLabel)}</td><td>${escapeHtml(r.eighths)}</td><td>${escapeHtml(r.intExt)}</td><td>${escapeHtml(r.location)}</td><td>${escapeHtml(r.timeOfDay)}</td><td>${escapeHtml(r.cast.join(", "))}</td></tr>`;
+        }
+        html += `</tbody></table>`;
+        body.innerHTML = html;
+        const csvBtn = $("btn-copy-csv");
+        if (csvBtn) {
+          csvBtn.addEventListener("click", () => {
+            const blob = new Blob([d.csv || ""], { type: "text/csv;charset=utf-8" });
+            const a = document.createElement("a");
+            a.href = URL.createObjectURL(blob);
+            a.download = "slugline_scene_report.csv";
+            a.click();
+          });
+        }
+      } else if (kind === "character") {
+        let html = `<table class="report-table"><thead><tr><th>Character</th><th>Speeches</th><th>Words</th><th>Scenes</th></tr></thead><tbody>`;
+        for (const r of d.rows) {
+          html += `<tr><td>${escapeHtml(r.character)}</td><td>${r.speeches}</td><td>${r.words}</td><td>${escapeHtml((r.scenes || []).join(", "))}</td></tr>`;
+        }
+        html += `</tbody></table>`;
+        body.innerHTML = html;
+      } else if (kind === "dood") {
+        let html = `<table class="report-table"><thead><tr><th>Character</th>`;
+        for (const sc of d.scenes) html += `<th>${escapeHtml(sc)}</th>`;
+        html += `</tr></thead><tbody>`;
+        for (const row of d.matrix) {
+          html += `<tr><td>${escapeHtml(row.character)}</td>`;
+          for (const present of row.presence) {
+            html += `<td class="dood-cell">${present ? "W" : ""}</td>`;
+          }
+          html += `</tr>`;
+        }
+        html += `</tbody></table>`;
+        body.innerHTML = html;
+      } else if (kind === "location") {
+        let html = `<table class="report-table"><thead><tr><th>I/E</th><th>Location</th><th>8ths</th><th>Scenes</th></tr></thead><tbody>`;
+        for (const r of d.rows) {
+          html += `<tr><td>${escapeHtml(r.int_ext)}</td><td>${escapeHtml(r.location)}</td><td>${escapeHtml(r.eighths)}</td><td>${escapeHtml((r.scenes || []).join(", "))}</td></tr>`;
+        }
+        html += `</tbody></table>`;
+        body.innerHTML = html;
+      } else if (kind === "revision") {
+        body.innerHTML = `<div style="display:flex;flex-direction:column;gap:8px;">
+          <div><strong>Active Set:</strong> ${escapeHtml(d.activeSet)} <span style="display:inline-block;width:12px;height:12px;background:${escapeHtml(d.activeColor)};border:1px solid #666;vertical-align:middle;"></span></div>
+          <div><strong>Date:</strong> ${escapeHtml(d.activeDate || "—")}</div>
+          <div><strong>Revised Pages:</strong> ${d.revisedPageCount} / ${d.totalPages}</div>
+          <div><strong>Page Labels:</strong> ${escapeHtml((d.revisedPages || []).join(", ") || "None")}</div>
+        </div>`;
+      }
+    } catch (err) {
+      body.innerHTML = `<div style="color:var(--danger)">Error: ${escapeHtml(err.message)}</div>`;
+    }
+  }
+
+  // --- File Import (Drag & Drop + Picker) ---
+  async function importFile(file) {
+    const buf = await file.arrayBuffer();
+    const bytes = new Uint8Array(buf);
+    let bin = "";
+    const chunk = 0x8000;
+    for (let i = 0; i < bytes.length; i += chunk) {
+      bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+    }
+    const b64 = btoa(bin);
+    try {
+      const res = await apiPost("/api/import", { filename: file.name, data: b64 });
+      state = res.state;
+      pendingFocus = { block: 0, offset: 0 };
+      render();
+    } catch (err) {
+      $("status-msg").textContent = `Import failed: ${err.message}`;
+    }
+  }
+
+  // --- Global Events ---
+  function wireEvents() {
+    $("meta-title").addEventListener("change", (e) => {
+      runAction("update_meta", { title: e.target.value }, false);
+    });
+
+    $("btn-undo").addEventListener("click", () => runAction("undo"));
+    $("btn-redo").addEventListener("click", () => runAction("redo"));
+    $("btn-lock-scenes").addEventListener("click", () =>
+      runAction(state && state.scenesLocked ? "unlock_scenes" : "lock_scenes", {}, false)
+    );
+    $("btn-lock-pages").addEventListener("click", () =>
+      runAction(state && state.pagesLocked ? "unlock_pages" : "lock_pages", {}, false)
+    );
+
+    $("rev-select").addEventListener("change", (e) => {
+      runAction("switch_revision_set", { revision_id: e.target.value }, false);
+    });
+    $("btn-add-rev").addEventListener("click", () => {
+      const today = new Date().toISOString().slice(0, 10);
+      runAction("add_revision_set", { date: today }, false);
+    });
+
+    document.querySelectorAll(".el-btn").forEach((btn) => {
+      btn.addEventListener("click", () => runAction("set_type", { type: btn.dataset.el, convert_only: true }));
+    });
+    $("btn-dual").addEventListener("click", () => runAction("toggle_dual_dialogue"));
+    $("btn-add-block").addEventListener("click", () => runAction("insert_block", { type: "action", text: "" }));
+    $("btn-del-block").addEventListener("click", () => runAction("delete_block", {}));
+
+    $("btn-scene-up").addEventListener("click", () => runAction("move_scene", { direction: -1 }));
+    $("btn-scene-down").addEventListener("click", () => runAction("move_scene", { direction: 1 }));
+    $("btn-scene-omit").addEventListener("click", () => runAction("omit_scene", {}));
+    $("btn-new-segment").addEventListener("click", () => runAction("new_act_segment", {}));
+
+    // Ritual mode
+    $("btn-ritual").addEventListener("click", () => runAction("toggle_ritual_mode", {}, false));
+    $("btn-ritual-exit").addEventListener("click", () => runAction("toggle_ritual_mode", { enabled: false }, false));
+    $("btn-ritual-new-act").addEventListener("click", () => runAction("new_act_segment", {}));
+    $("ritual-theme-select").addEventListener("change", (e) =>
+      runAction("set_ritual_theme", { theme: e.target.value }, false)
+    );
+
+    // Reports drawer
+    $("btn-reports").addEventListener("click", () => {
+      const dr = $("reports-drawer");
+      dr.classList.toggle("open");
+      if (dr.classList.contains("open")) loadReport(activeReportKind);
+    });
+    $("btn-close-reports").addEventListener("click", () => $("reports-drawer").classList.remove("open"));
+    document.querySelectorAll(".rep-tab").forEach((b) => {
+      b.addEventListener("click", () => loadReport(b.dataset.kind));
+    });
+    $("report-scope").addEventListener("change", () => loadReport(activeReportKind));
+
+    // Import
+    $("btn-import").addEventListener("click", () => $("file-input").click());
+    $("file-input").addEventListener("change", (e) => {
+      if (e.target.files && e.target.files[0]) {
+        importFile(e.target.files[0]);
+        e.target.value = "";
+      }
+    });
+
+    // Export
+    $("export-select").addEventListener("change", (e) => {
+      const val = e.target.value;
+      if (!val) return;
+      e.target.value = "";
+      if (val === "pdf-tinted") {
+        window.location.href = "/api/export?format=pdf&tint_revised_pages=1";
+      } else {
+        window.location.href = `/api/export?format=${encodeURIComponent(val)}`;
+      }
+    });
+
+    // Drag & Drop anywhere
+    let dragDepth = 0;
+    window.addEventListener("dragenter", (e) => {
+      e.preventDefault();
+      dragDepth++;
+      $("drop-overlay").classList.add("visible");
+    });
+    window.addEventListener("dragover", (e) => e.preventDefault());
+    window.addEventListener("dragleave", () => {
+      dragDepth = Math.max(0, dragDepth - 1);
+      if (dragDepth === 0) $("drop-overlay").classList.remove("visible");
+    });
+    window.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dragDepth = 0;
+      $("drop-overlay").classList.remove("visible");
+      if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) {
+        importFile(e.dataTransfer.files[0]);
+      }
+    });
+
+    // Global Keyboard Shortcuts
+    window.addEventListener("keydown", (e) => {
+      const mod = e.ctrlKey || e.metaKey;
+      if (mod && e.key.toLowerCase() === "d") {
+        e.preventDefault();
+        runAction("toggle_dual_dialogue");
+      } else if (mod && !e.shiftKey && e.key.toLowerCase() === "z") {
+        if (document.activeElement.tagName !== "INPUT") {
+          e.preventDefault();
+          runAction("undo");
+        }
+      } else if ((mod && e.key.toLowerCase() === "y") || (mod && e.shiftKey && e.key.toLowerCase() === "z")) {
+        if (document.activeElement.tagName !== "INPUT") {
+          e.preventDefault();
+          runAction("redo");
+        }
+      } else if (mod && e.shiftKey && e.key.toLowerCase() === "r") {
+        e.preventDefault();
+        runAction("toggle_ritual_mode", {}, false);
+      }
+    });
+  }
+
+  async function init() {
+    wireEvents();
+    try {
+      state = await apiGet("/api/state");
+      render();
+    } catch (err) {
+      $("status-msg").textContent = `Failed to load state: ${err.message}`;
+    }
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,20 @@
+# Python bytecode & packaging
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.egg-info/
+build/
+dist/
+
+# Slugline / Movie Master atomic-save & recovery artifacts
+.TMP
+.OLD
+.BAK
+*.TMP
+*.OLD
+*.BAK
+.moviemaster_recovery.mmx
+
+# macOS Finder metadata
+.DS_Store
