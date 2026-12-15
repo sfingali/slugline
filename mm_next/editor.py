@@ -229,6 +229,8 @@ class EditorController:
             ElementType.GENERAL: ElementType.ACTION,
         }
         next_type = flow.get(blk.type, ElementType.ACTION)
+        if blk.split_group and next_type == ElementType.SCENE:
+            next_type = ElementType.ACTION
         self.doc.insert_block(self.cursor.block + 1, next_type, tail)
         self.cursor = Cursor(self.cursor.block + 1, 0)
         self.doc.sync_roles()
@@ -237,6 +239,9 @@ class EditorController:
 
     def press_element_key(self, etype: ElementType, convert_only: bool = False) -> bool:
         """DOS Movie Master F1-F6: convert empty block in-place, else split/add new element."""
+        if etype == ElementType.SCENE and self.doc.blocks[self.cursor.block].split_group:
+            self.status = "End split screen before adding a full-width scene."
+            return False
         self.history.checkpoint(self.doc, self.cursor, label=f"element-{etype.value}")
         self.clear_selection()
         blk = self.doc.blocks[self.cursor.block]
@@ -275,7 +280,7 @@ class EditorController:
                 return True
         self.history.checkpoint(self.doc, self.cursor, label="cycle-type")
         blk = self.doc.blocks[self.cursor.block]
-        cycle = CORE_SIX_ELEMENTS
+        cycle = CORE_SIX_ELEMENTS[1:] if blk.split_group else CORE_SIX_ELEMENTS
         idx = cycle.index(blk.type) if blk.type in cycle else 0
         nxt = cycle[(idx + (-1 if reverse else 1)) % len(cycle)]
         blk.type = nxt
@@ -348,6 +353,9 @@ class EditorController:
             self.status = "Dual Dialogue requires two consecutive Character/Dialogue speeches."
             return False
 
+        if any(b.split_group for b in self.doc.blocks[l_start:r_end]):
+            self.status = "Flatten split screen before pairing speeches."
+            return False
         self.history.checkpoint(self.doc, self.cursor, label="dual-dialogue")
         gid = new_id("dual")
         for i in range(l_start, l_end):
@@ -391,12 +399,16 @@ class EditorController:
             cur_row = self.current_row_index()
             target = max(0, min(len(self.layout.rows) - 1, cur_row + delta))
             step = 1 if delta > 0 else -1
-            while 0 <= target < len(self.layout.rows) and self.layout.rows[target].block_idx < 0:
-                target += step
-            if 0 <= target < len(self.layout.rows) and self.layout.rows[target].block_idx >= 0:
+            right = (blk.split_side or blk.dual_side) == "right"
+            while 0 <= target < len(self.layout.rows):
                 r = self.layout.rows[target]
-                self.cursor.block = r.block_idx
-                self.cursor.offset = min(r.end, max(r.start, self.cursor.offset))
+                if r.right_block_idx >= 0 and (right or r.block_idx < 0):
+                    self.cursor = Cursor(r.right_block_idx, min(r.right_end, max(r.right_start, self.cursor.offset)))
+                    break
+                if r.block_idx >= 0:
+                    self.cursor = Cursor(r.block_idx, min(r.end, max(r.start, self.cursor.offset)))
+                    break
+                target += step
 
         if extend_selection or self.marking:
             if not self.selection.active:
@@ -408,6 +420,10 @@ class EditorController:
     def current_row_index(self) -> int:
         found = 0
         for idx, r in enumerate(self.layout.rows):
+            if r.right_block_idx == self.cursor.block and self.cursor.offset >= r.right_start:
+                found = idx
+                if self.cursor.offset <= r.right_end:
+                    break
             if r.block_idx == self.cursor.block and self.cursor.offset >= r.start:
                 found = idx
                 if self.cursor.offset <= r.end:
@@ -587,11 +603,15 @@ class EditorController:
         warnings: List[str] = []
         if fmt == "mmx":
             return save_mmx(self.doc, path), warnings
+        from .split import linear_copy
+        linear = self.doc if fmt == "pdf" else linear_copy(self.doc)
+        if linear is not self.doc:
+            warnings.append("Split screen exported as labelled sequential blocks. Keep MMX for editing.")
         if fmt == "fountain":
-            data = serialize_fountain(self.doc).encode("utf-8")
+            data = serialize_fountain(linear).encode("utf-8")
             return atomic_write_bytes(path, data), warnings
         if fmt == "fdx":
-            data = serialize_fdx(self.doc).encode("utf-8")
+            data = serialize_fdx(linear).encode("utf-8")
             return atomic_write_bytes(path, data), warnings
         if fmt == "pdf":
             pages = export_pdf(
@@ -604,17 +624,17 @@ class EditorController:
             return f"Exported {pages} PDF page(s).", warnings
         if fmt in ("scr3", "scr4"):
             ver = "4.04" if fmt == "scr4" else "3.09"
-            data, warnings = serialize_dos_scr(self.doc, version=ver)
-            return atomic_write_bytes(path, data), warnings
+            data, extra = serialize_dos_scr(linear, version=ver)
+            return atomic_write_bytes(path, data), warnings + extra
         if fmt == "ppg":
-            ppg, scrs, warnings = export_dos_ppg_project(
-                self.doc,
+            ppg, scrs, extra = export_dos_ppg_project(
+                linear,
                 path.parent,
                 base_name=path.stem,
                 max_pages_per_segment=self.doc.meta.ritual_mode.segment_page_cap,
             )
-            return f"Exported {len(scrs)} DOS .SCR segment(s) + {ppg.name}.", warnings
+            return f"Exported {len(scrs)} DOS .SCR segment(s) + {ppg.name}.", warnings + extra
         if fmt == "scr5":
-            data, warnings = serialize_win_v5_scr(self.doc)
-            return atomic_write_bytes(path, data), warnings
+            data, extra = serialize_win_v5_scr(linear)
+            return atomic_write_bytes(path, data), warnings + extra
         raise ValueError(f"Unknown export format: {fmt}")

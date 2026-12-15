@@ -1787,6 +1787,160 @@
     body.ritual-on .crt-layer.fx-flicker { display: none !important; }
     body.ritual-on.crt-vga #vga-cursor.blink { animation: none; }
   }
+  /* Fixed logical displays use native text, no canvas or frame loop. */
+  #dos-scale {display:none}
+  body.ritual-on.minimal #dos-scale {display:inline-block}
+  body.ritual-on.minimal {
+    background:#050609;
+    --font-script:"SluglineVGA", monospace;
+  }
+  body.ritual-on.crt-blue {
+    --crt-bg:#000080; --crt-fg:#eeeeee; --crt-dim:#55ffff;
+  }
+  body.ritual-on.minimal #app {
+    position:absolute; left:var(--dos-x); top:var(--dos-y);
+    width:var(--dos-width); height:var(--dos-height);
+    background:var(--crt-bg); color:var(--crt-fg);
+    font:16px/16px var(--font-script); font-synthesis:none;
+    -webkit-font-smoothing:none; font-kerning:none;
+  }
+  body.ritual-on.minimal #app :is(.block-input,.page-sheet,.page-header,.block-row,.synthetic-row,.scene-gutter,.rev-gutter,.page-num,.page-break-divider) {
+    font:inherit; letter-spacing:0; text-shadow:none;
+  }
+  body.ritual-on.minimal #ritual-bar,body.ritual-on.minimal footer.statusbar {
+    font:inherit; height:16px; min-height:16px; padding:0; gap:0;
+    border:0; background:var(--crt-fg); color:var(--crt-bg);
+  }
+  body.ritual-on.minimal #ritual-bar > div {gap:0!important; flex:1; justify-content:space-between}
+  body.ritual-on.minimal #ritual-bar > div:first-child,
+  body.ritual-on.minimal :is(#ritual-cap-badge,.ritual-long,#btn-ritual-new-act,#btn-ritual-macros,.page-break-divider),
+  body.ritual-on.minimal footer .pill {display:none}
+  body.ritual-on.minimal #ritual-bar :is(button,select) {
+    color:inherit; background:none; padding:0 4px; border:0; margin:0;
+    font:inherit; height:16px; min-height:0; letter-spacing:0;
+  }
+  body.ritual-on.minimal #ritual-bar :is(button,select):hover {
+    color:var(--crt-fg); background:var(--crt-bg)
+  }
+  body.ritual-on.crt-vga #ritual-crt-select {width:15ch}
+  body.ritual-on.minimal #ritual-crt-select {width:15ch}
+  body.ritual-on.minimal .synthetic-text {font:inherit}
+  body.ritual-on.minimal .scene-gutter {padding:0}
+  body.ritual-on.minimal .dual-container .dual-col {min-width:0}
+  body.ritual-on.minimal #ritual-theme-select {width:11ch}
+  body.ritual-on.minimal #dos-scale {width:5ch}
+  body.ritual-on.minimal #ritual-bar option {background:var(--crt-bg);color:var(--crt-fg)}
+  body.ritual-on.minimal main.editor-canvas {padding:0;gap:0;scrollbar-width:none}
+  body.ritual-on.minimal main.editor-canvas::-webkit-scrollbar {display:none}
+  body.ritual-on.minimal .page-sheet {
+    width:100%; max-width:none; padding:0 2ch 16px; margin:0; border:0; transition:none;
+  }
+  body.ritual-on.minimal .page-header {
+    height:16px; margin:0; color:var(--crt-dim); text-align:right;
+  }
+  body.ritual-on.minimal :is(.block-row,.synthetic-row) {
+    margin:0; grid-template-columns:7ch 60ch 7ch 2ch;
+  }
+  body.ritual-on.minimal .dual-container {
+    grid-template-columns:7ch 28ch 28ch 7ch 2ch; margin:16px 0 0;
+    border:0; padding:0; gap:1ch;
+  }
+  body.ritual-on.minimal .block-row.gap-before {margin-top:16px}
+  body.ritual-on.minimal #dos-fkey-bar {
+    padding:0; gap:0; border:0; height:16px; font:inherit;
+  }
+  body.ritual-on.minimal .dos-fkey, body.ritual-on.minimal .dos-fkey span {
+    font:inherit; padding:0; border:0; margin:0;
+  }
+  body.ritual-on.minimal #dos-status {display:block;white-space:pre}
+  body.ritual-on.minimal #status-msg {color:inherit;overflow:hidden;white-space:nowrap;font:inherit}
+  body.ritual-on.crt-pocket :is(#dos-fkey-bar,#btn-ritual-cards,#dos-status,.scene-gutter,.rev-gutter),
+  body.ritual-on.crt-blue #ritual-theme-select {display:none}
+  body.ritual-on.crt-pocket :is(.block-row,.synthetic-row) {grid-template-columns:1fr}
+  body.ritual-on.crt-pocket .dual-container {grid-template-columns:0 17ch 17ch 0 0;gap:0.5ch}
+  body.ritual-on.crt-pocket .synthetic-text {white-space:pre-wrap;overflow-wrap:anywhere}
+  body.ritual-on.minimal .block-input {caret-color:currentColor}
+  body.ritual-on.minimal .block-input:focus {background:rgba(127,127,127,.1)}
+  body.ritual-on.minimal .crt-layer {display:none!important}
+  .split-beat {position:relative; border:none}
+  .split-beat .dual-col + .dual-col {box-shadow:-1px 0 0 rgba(132,144,157,.4)}
+  .split-beat .block-cell:focus-within {background:rgba(85,150,185,.12)}
+  #versions-dialog {color:var(--text-ui);background:var(--bg-panel);border:1px solid var(--border);width:min(510px,95vw);padding:24px;border-radius:10px}
+  #versions-dialog::backdrop {background:#080b11b3}
+  #versions-dialog h2 {margin-top:0}
+  #versions-dialog p {overflow-wrap:anywhere}
+  #version-list {width:100%;margin-bottom:20px}
+  #version-message {color:var(--warn)}
+  /* Writing views change the workspace only. Keep print metrics in the paginator. */
+  body.ritual-on.writing {
+    --paper:#f7f3e8; --ink:#2a2926; --muted:#736d62; --accent-ink:#a64524;
+    --measure:76ch; --size:17px; --leading:1.55;
+    --face:"Courier New", Courier, monospace;
+    --crt-fg:var(--ink); --crt-bg:var(--paper); --crt-dim:var(--muted);
+    background:var(--paper); color:var(--ink)
+  }
+  body.ritual-on.crt-focus {
+    --paper:#1c2528; --ink:#fff9e9; --muted:#97a9a9; --accent-ink:#e7ad70;
+    --measure:70ch; --size:18px; --leading:1.6;
+  }
+  body.ritual-on.crt-typewriter {
+    --paper:#dce4dc; --ink:#162c27; --muted:#4e675e; --accent-ink:#a32e28;
+    --measure:72ch; --size:19px; --leading:1.7;
+  }
+  body.ritual-on.crt-midnight {
+    --paper:#000; --ink:#c2ccdb; --muted:#8e97ae; --accent-ink:#b6bbff;
+    --measure:74ch; --size:17px; --leading:1.5;
+  }
+  body.ritual-on.crt-prose {
+    --paper:#f6eeed; --ink:#39262d; --muted:#755f66; --accent-ink:#963350;
+    --face:Georgia,"Times New Roman",serif; --measure:58ch; --size:21px; --leading:1.6;
+  }
+  body.ritual-on.crt-daylight {
+    --paper:white; --ink:black; --muted:#373737; --accent-ink:#0644ad;
+    --face:system-ui,sans-serif; --measure:65ch; --size:22px; --leading:1.55;
+  }
+  body.ritual-on.writing #ritual-bar {
+    border:none; justify-content:center; padding:10px; height:auto;
+  }
+  body.ritual-on.writing #ritual-bar>div:first-child,
+  body.ritual-on.writing :is(#dos-fkey-bar,#ritual-cap-badge,#btn-ritual-new-act,#btn-ritual-macros,#ritual-theme-select,.ritual-long,.page-break-divider),
+  body.ritual-on.writing footer.statusbar :is(.pill,#dos-status) {display:none}
+  body.ritual-on.writing #ritual-bar :is(button,select),body.ritual-on.writing footer.statusbar {
+    font:12px system-ui; border:none; color:var(--muted); text-transform:none;
+  }
+  body.ritual-on.writing #ritual-bar :is(button,select):hover {color:var(--accent-ink);background:var(--paper)}
+  body.ritual-on.writing #ritual-crt-select {font-weight:650;color:var(--accent-ink);cursor:pointer}
+  body.ritual-on.writing main.editor-canvas {
+    gap:0; padding:4vh clamp(12px,4vw,48px) 25vh; scroll-padding:10vh;
+  }
+  body.ritual-on.writing .page-sheet {
+    border:none; padding:1em 0; width:min(var(--measure),100%); max-width:none;
+    color:var(--ink); font:var(--size)/var(--leading) var(--face); transition:none;
+  }
+  body.ritual-on.writing .block-input {font:inherit; caret-color:var(--accent-ink)}
+  body.ritual-on.writing .el-scene .block-input {font-weight:bold; color:var(--accent-ink)}
+  body.ritual-on.writing .block-row.is-active {background:none;outline:none}
+  body.ritual-on.writing :is(.block-row,.synthetic-row) {margin-inline:0;grid-template-columns:6% 85% 6% 3%}
+  body.ritual-on.writing .dual-container {margin-inline:0;grid-template-columns:4% 41% 41% 4% 2%;gap:2%}
+  body.ritual-on.writing .page-header {
+    color:var(--muted); font:12px system-ui; border-bottom:1px solid color-mix(in srgb,var(--muted) 24%,transparent);
+  }
+  body.ritual-on.writing footer.statusbar {height:28px;justify-content:center}
+  body.ritual-on.writing #status-msg {color:var(--muted);text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  body.ritual-on.writing #pill-pages {display:inline;color:var(--muted);border:none}
+  body.ritual-on.writing .synthetic-text {font:inherit;white-space:pre-wrap;overflow-wrap:anywhere}
+  body.ritual-on.crt-focus main:focus-within :is(.block-row,.dual-container):not(:focus-within),
+  body.ritual-on.crt-focus main:focus-within .block-row:not(:focus-within) .block-input {color:var(--muted)}
+  body.ritual-on.crt-focus main :is(.block-row,.dual-container):focus-within {box-shadow:inset 2px 0 var(--accent-ink)}
+  body.ritual-on.crt-typewriter main.editor-canvas {padding-block:42vh}
+  body.ritual-on.crt-typewriter :is(.block-row,.dual-container):focus-within {background:#d0dbd1}
+  body.ritual-on.crt-prose .el-character .block-input {font:600 .68em/1.7 system-ui;letter-spacing:.08em}
+  body.ritual-on.crt-midnight .page-header {border:none}
+  body.ritual-on.crt-daylight .block-input:focus {outline:2px solid var(--accent-ink);outline-offset:3px}
+  @media(max-width:720px) {
+    body.ritual-on.writing .page-sheet {font-size:min(17px,var(--size))}
+    body.ritual-on.writing .el-dialogue .block-input {padding-inline:6%}
+  }
 </style>
 </head>
 <body>
@@ -1807,6 +1961,22 @@
         <option value="off">CRT: OFF</option>
         <option value="subtle">CRT: SUBTLE</option>
         <option value="vga">CRT: 1988 VGA</option>
+        <option value="dos">DOS 80×25</option>
+        <option value="blue">BLUE 80×25</option>
+        <option value="dense">DOS 80×43</option>
+        <option value="pocket">DOS 40×25</option>
+        <optgroup label="Writing views">
+          <option value="paper">Paper</option>
+          <option value="focus">Beat focus</option>
+          <option value="typewriter">Typewriter</option>
+          <option value="midnight">Midnight</option>
+          <option value="prose">Prose</option>
+          <option value="daylight">Daylight</option>
+        </optgroup>
+      </select>
+      <select id="dos-scale" aria-label="Maximum pixel scale" title="Maximum zoom, reduced to fit your screen">
+        <option value="fit">FIT</option><option value="1">1×</option><option value="2">2×</option>
+        <option value="3">3×</option><option value="4">4×</option>
       </select>
       <select id="ritual-theme-select" title="CRT Phosphor Theme">
         <option value="mono-white">MONO WHITE</option>
@@ -1836,6 +2006,7 @@
     </div>
 
     <div class="toolbar-group">
+      <button id="versions">Backups</button>
       <button id="btn-import" title="Import .SCR (v3/v4/v5), .FDX, Fountain, .SEN, .mmx">Import…</button>
       <input id="file-input" type="file" accept=".scr,.SCR,.fdx,.fountain,.sen,.mmx,.txt" style="display:none">
       <select id="export-select" title="Export Screenplay">
@@ -1857,6 +2028,7 @@
     <button id="btn-breakdown" title="Scene Breakdown Sheet (Ctrl+Shift+B)">Breakdown</button>
     <button id="btn-macros" title="Macros Manager (Ctrl+Shift+M)">Macros</button>
     <button id="btn-reports" title="Production Reports Drawer">Reports</button>
+    <select id="display-picker" aria-label="Writing display"><option value="">Display…</option></select>
     <button id="btn-ritual" class="ritual-btn" title="Toggle DOS Ritual Mode (Ctrl+Shift+R)">DOS RITUAL</button>
   </header>
 
@@ -1879,6 +2051,17 @@
     <button class="el-btn" data-el="transition"><kbd>F6</kbd>Transition</button>
     <div class="toolbar-group">
       <button id="btn-dual" title="Toggle Dual Dialogue (Ctrl+D)">Dual Dialogue</button>
+      <select id="split-screen" aria-label="Split screen">
+        <option value="">Split screen…</option>
+        <option value="start">Add right side</option>
+        <option value="pair">Pair with next paragraph</option>
+        <option value="beat">New sync beat</option>
+        <option value="swap">Swap sides</option>
+        <option value="end">Resume full width</option>
+        <option value="flatten">Flatten this beat</option>
+        <option value="scene">Split whole scene</option>
+        <option value="script">Split whole screenplay</option>
+      </select>
       <button id="btn-add-block" title="Insert New Block Below">+ Block</button>
       <button id="btn-del-block" title="Delete Active Block">Delete Block</button>
     </div>
@@ -1994,6 +2177,16 @@
   </footer>
 </div>
 
+<dialog id="versions-dialog" aria-label="Screenplay backups">
+  <h2>Screenplay backups</h2>
+  <p id="version-path"></p>
+  <p>Restore opens a copy and saves your current draft first. Use a synced folder with --backup-dir for automatic cloud copies.</p>
+  <select id="version-list" aria-label="Saved version"></select>
+  <div><button id="version-save">Back up now</button>
+  <button id="version-restore" disabled>Restore selected</button>
+  <button id="version-close">Close</button></div>
+  <p id="version-message" role="status"></p>
+</dialog>
 <!-- Macros Manager Modal -->
 <div id="macros-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Macros Manager">
   <div class="modal-box">
@@ -2045,7 +2238,46 @@
   let autoSaveTimer = null;
   let crtMode = "off";
 
-  const CRT_MODES = ["off", "subtle", "vga"];
+  const DISPLAYS = {
+    dos: [80,25], blue: [80,25], dense: [80,43], pocket: [40,25]
+  };
+  const WRITING = ["paper","focus","typewriter","midnight","prose","daylight"];
+  const CRT_MODES = ["off", "subtle", "vga", ...Object.keys(DISPLAYS), ...WRITING];
+  let previewDisplay = false;
+  let centerFrame = 0;
+  function centerBeat() {
+    if (crtMode !== "typewriter" || !isRitualOn() || centerFrame) return;
+    centerFrame = requestAnimationFrame(() => {
+      centerFrame = 0;
+      const field = document.activeElement;
+      if (!field.matches("textarea.block-input")) return;
+      const view = $("editor-canvas");
+      const rect = field.getBoundingClientRect();
+      if (rect.height < view.clientHeight * 0.8) {
+        view.scrollTop += rect.top + rect.height/2 - view.getBoundingClientRect().top - view.clientHeight/2;
+      }
+    });
+  }
+  let dosScale = "fit";
+  try { dosScale = localStorage.getItem("slugline_scale") || "fit"; } catch {}
+  if (!["fit","1","2","3","4"].includes(dosScale)) dosScale = "fit";
+
+  function displayGeometry(mode, width, height, dpr, choice) {
+    const [cols, lines] = DISPLAYS[mode];
+    const w = cols * 9, h = lines * 16;
+    const limit = choice === "fit" ? Infinity : Number(choice);
+    const available = Math.min(width / w, height / h, limit);
+    const scale = Math.floor(available * dpr) / dpr || available;
+    return {w,h,scale,x:snapToDevice((width-w*scale)/2,dpr),y:snapToDevice((height-h*scale)/2,dpr)};
+  }
+
+  function applyDisplayClass() {
+    for (const name of CRT_MODES) document.body.classList.toggle("crt-" + name,name === crtMode);
+    document.body.classList.toggle("minimal",Boolean(DISPLAYS[crtMode]));
+    document.body.classList.toggle("writing",WRITING.includes(crtMode));
+    $("dos-scale").value = dosScale;
+  }
+
   const CRT_STORAGE_KEY = "slugline_crt_mode";
   const ELEMENT_F_MAP = { F1: "scene", F2: "action", F3: "character", F4: "paren", F5: "dialogue", F6: "transition" };
   const ELEMENT_NUM_MAP = { "1": "scene", "2": "action", "3": "character", "4": "paren", "5": "dialogue", "6": "transition" };
@@ -2062,8 +2294,7 @@
 
   function applyCrtMode(mode) {
     crtMode = CRT_MODES.includes(mode) ? mode : "off";
-    document.body.classList.remove("crt-off", "crt-subtle", "crt-vga");
-    document.body.classList.add(`crt-${crtMode}`);
+    applyDisplayClass();
     const sel = $("ritual-crt-select");
     if (sel) sel.value = crtMode;
     layoutCrt(true);
@@ -2187,13 +2418,25 @@
     const W = window.innerWidth;
     const H = window.innerHeight;
     const mode = isRitualOn() ? crtMode : "none";
-    const key = `${mode}|${W}x${H}|${dpr}`;
+    const key = `${mode}|${W}x${H}|${dpr}|${dosScale}`;
     if (!force && key === crtLayoutKey) return;
     const modeChanged = !crtLayoutKey.startsWith(`${mode}|`);
     crtLayoutKey = key;
 
     let tile = null;
-    if (mode === "vga") {
+    const app = $("app");
+    app.style.transform = "";
+    if (DISPLAYS[mode]) {
+      const g = displayGeometry(mode,W,H,dpr,dosScale);
+      vgaCellPx = 16;
+      root.setProperty("--dos-width",g.w+"px");
+      root.setProperty("--dos-height",g.h+"px");
+      root.setProperty("--dos-x",g.x+"px");
+      root.setProperty("--dos-y",g.y+"px");
+      app.style.transformOrigin = "0 0";
+      app.style.transform = "scale(" + g.scale + ")";
+      $("dos-scale").title = g.w + " × " + g.h + " · " + g.scale.toFixed(2) + "× effective scale";
+    } else if (mode === "vga") {
       const cands = [3, 2.5, 2, 1.5, 1, 0.5].filter(
         (p) => p * dpr >= 1 && Math.abs(p * dpr - Math.round(p * dpr)) < 0.01
       );
@@ -2228,13 +2471,14 @@
     root.setProperty("--scan-img", tile ? `url("${tile.url}")` : "none");
     root.setProperty("--scan-size", tile ? tile.size : "auto");
 
-    if (modeChanged || force) {
-      document.querySelectorAll("textarea.block-input").forEach((ta) => autoResize(ta));
+    if (modeChanged || force || !DISPLAYS[mode]) {
+      document.querySelectorAll("textarea.block-input").forEach(queueResize);
     }
     scheduleCursorUpdate(true);
   }
 
   function scheduleCursorUpdate(reset) {
+    if (!vgaActive() && !vgaCursorEl && !(isRitualOn() && DISPLAYS[crtMode])) return;
     if (reset) cursorResetPending = true;
     if (cursorRaf) return;
     cursorRaf = requestAnimationFrame(() => {
@@ -2341,9 +2585,10 @@
 
   // "File: ... Page: ... Line: ... Col: ... INS" — page/line/col come straight
   // from the server paginator's row map, so they match the printed page.
+  let statusLayout, statusRows;
   function updateDosStatus() {
     const el = $("dos-status");
-    if (!el || !state || !state.layout || !vgaActive()) return;
+    if (!el || !state || !state.layout || !(vgaActive() || (isRitualOn() && DISPLAYS[crtMode]))) return;
     let bi = state.cursor ? state.cursor.block : 0;
     let off = state.cursor ? state.cursor.offset : 0;
     const ta = document.activeElement;
@@ -2353,7 +2598,18 @@
     }
     let hit = null;
     let first = null;
-    for (const r of state.layout.rows || []) {
+    if (statusLayout !== state.layout) {
+      statusRows = new Map();
+      for (const row of state.layout.rows) {
+        for (const id of [row.blockIdx,row.rightBlockIdx]) {
+          if (id < 0) continue;
+          if (!statusRows.has(id)) statusRows.set(id,[]);
+          statusRows.get(id).push(row);
+        }
+      }
+      statusLayout = state.layout;
+    }
+    for (const r of statusRows.get(bi) || []) {
       let start = null;
       let end = null;
       let indent = 0;
@@ -2438,6 +2694,10 @@
 
   async function runAction(action, params = {}, focusAfter = true) {
     try {
+      const index = state.cursor.block;
+      if (["set_type","delete_block","toggle_dual_dialogue"].includes(action)) params.index ??= index;
+      if (action === "insert_block") params.index ??= index+1;
+      await flushPendingSync();
       const res = await apiPost("/api/action", { action, ...params });
       state = res.state;
       if (focusAfter) {
@@ -2458,54 +2718,100 @@
     el.style.height = Math.max(vgaCellPx || 20, el.scrollHeight) + "px";
   }
 
-  function scheduleTextSync(blockIdx, text, offset) {
-    if (syncTimers.has(blockIdx)) clearTimeout(syncTimers.get(blockIdx));
-    const t = setTimeout(async () => {
-      syncTimers.delete(blockIdx);
-      try {
-        const res = await apiPost("/api/action", {
-          action: "update_block",
-          index: blockIdx,
-          text,
-          offset,
-          coalesce: true,
-        });
-        const prevPages = state ? state.layout.pageCount : 0;
-        const prevDual = state && state.blocks[blockIdx] ? state.blocks[blockIdx].dualGroup : null;
-        const nextDual = res.state.blocks[blockIdx] ? res.state.blocks[blockIdx].dualGroup : null;
+  // Read every height after all resets, avoiding a forced layout per paragraph.
+  const resizeQueue = new Set();
+  let resizeFrame = 0;
+  function queueResize(ta) {
+    resizeQueue.add(ta);
+    if (resizeFrame) return;
+    resizeFrame = requestAnimationFrame(() => {
+      resizeFrame = 0;
+      const fields = [...resizeQueue].filter(el=>el.isConnected);
+      resizeQueue.clear();
+      for (const el of fields) el.style.height = "auto";
+      const heights = fields.map(el=>el.scrollHeight);
+      fields.forEach((el,i)=>el.style.height = Math.max(vgaCellPx || 20,heights[i]) + "px");
+    });
+  }
+
+  const pendingEdits = new Map();
+  let writing = null;
+  function scheduleTextSync(index, text, offset) {
+    const id = state.blocks[index].id;
+    pendingEdits.set(id, {id,index,text,offset});
+    clearTimeout(syncTimers.get(id));
+    syncTimers.set(id,setTimeout(()=>flushPendingSync().catch(showError),140));
+  }
+
+  function showError(err) { $("status-msg").textContent = err.message; }
+
+  async function flushPendingSync() {
+    if (writing) return writing;
+    if (!pendingEdits.size) return;
+    writing = (async () => {
+      const pages = state.layout.pageCount;
+      while (pendingEdits.size) {
+        const [id,edit] = pendingEdits.entries().next().value;
+        clearTimeout(syncTimers.get(id));
+        syncTimers.delete(id);
+        const res = await apiPost("/api/action", {action:"update_block", ...edit, coalesce:true});
+        if (pendingEdits.get(id) === edit) pendingEdits.delete(id);
+        const active = document.activeElement;
         state = res.state;
-        // Re-render full canvas only if page count or structure changed, else update chrome & hints lightly
-        if (state.layout.pageCount !== prevPages || prevDual !== nextDual) {
-          pendingFocus = { block: blockIdx, offset };
-          render();
-        } else {
-          renderChrome();
-          updateAutocompleteHint(blockIdx);
+        if (active.matches("textarea[data-block]")) {
+          state.cursor = {block:Number(active.dataset.block),offset:active.selectionStart};
         }
-      } catch (err) {
-        $("status-msg").textContent = `Sync error: ${err.message}`;
       }
-    }, 140);
-    syncTimers.set(blockIdx, t);
+      if (state.layout.pageCount !== pages) {
+        pendingFocus = {...state.cursor};
+        render();
+      } else {
+        renderChrome();
+        updateAutocompleteHint(state.cursor.block);
+      }
+    })();
+    try { await writing; } finally { writing = null; }
   }
 
-  async function flushPendingSync(blockIdx) {
-    if (syncTimers.has(blockIdx)) {
-      clearTimeout(syncTimers.get(blockIdx));
-      syncTimers.delete(blockIdx);
-      const ta = document.querySelector(`textarea[data-block="${blockIdx}"]`);
-      if (ta) {
-        await apiPost("/api/action", {
-          action: "update_block",
-          index: blockIdx,
-          text: ta.value,
-          offset: ta.selectionStart || 0,
-          coalesce: false,
-        });
+  async function exportDraft(format) {
+    try {
+      await flushPendingSync();
+      if (state.blocks.some(b=>b.splitGroup) && !["mmx","pdf","pdf-tinted"].includes(format)) {
+        $("status-msg").textContent = "Export uses sequential LEFT / RIGHT cues. Keep MMX for editing.";
       }
-    }
+      window.location.href = "/api/export?format=" + (format === "pdf-tinted" ? "pdf&tint_revised_pages=1" : encodeURIComponent(format));
+    } catch (e) { showError(e); }
   }
 
+  async function versions(action = "list") {
+    const list = $("version-list");
+    const dialog = $("versions-dialog");
+    if (!dialog.open) dialog.showModal();
+    $("version-message").textContent = "";
+    try {
+      await flushPendingSync();
+      if (action === "save") {
+        await apiPost("/api/versions/save",{});
+        $("version-message").textContent = "Saved a new MMX version.";
+      }
+      if (action === "restore" && list.value) {
+        const res = await apiPost("/api/versions/restore",{name:list.value});
+        state = res.state;
+        pendingFocus = {...state.cursor};
+        dialog.close();
+        render();
+        return;
+      }
+      const info = await apiGet("/api/versions");
+      $("version-path").textContent = (info.automatic ? "Automatic · " : "Manual · ") + info.folder;
+      if (info.warning) $("version-message").textContent = info.warning;
+      list.replaceChildren(...info.versions.map(v=>new Option(
+        new Date(v.savedAt * 1000).toLocaleString() + " · " + Math.ceil(v.size/1024) + " KB · " + v.name.slice(23,29), v.name
+      )));
+      $("version-restore").disabled = !list.length;
+      if (!list.length) list.add(new Option("No backups yet",""));
+    } catch (err) { $("version-message").textContent = err.message; }
+  }
   function updateAutocompleteHint(blockIdx) {
     document.querySelectorAll(".autocomplete-hint").forEach((n) => n.remove());
     if (!state || !state.autocomplete || state.cursor.block !== blockIdx) return;
@@ -2522,12 +2828,11 @@
 
     // Ritual Mode body classes
     const rm = state.ritualMode || {};
-    document.body.classList.toggle("ritual-on", Boolean(rm.enabled));
+    document.body.classList.toggle("ritual-on", previewDisplay || Boolean(rm.enabled));
     document.body.classList.remove("theme-mono-white", "theme-crt-amber", "theme-crt-green");
     document.body.classList.add(`theme-${rm.theme || "mono-white"}`);
     $("ritual-theme-select").value = rm.theme || "mono-white";
-    document.body.classList.remove("crt-off", "crt-subtle", "crt-vga");
-    document.body.classList.add(`crt-${crtMode}`);
+    applyDisplayClass();
     if ($("ritual-crt-select")) $("ritual-crt-select").value = crtMode;
 
     // Title
@@ -2635,9 +2940,10 @@
     const ta = document.createElement("textarea");
     ta.className = "block-input";
     ta.rows = 1;
+    ta.setAttribute("aria-label", [blk.splitSide,blk.type].filter(Boolean).join(" "));
     ta.dataset.block = String(blk.index);
     ta.value = blk.text;
-    ta.placeholder = blk.type === "scene" ? "INT. LOCATION - DAY" : blk.type === "character" ? "CHARACTER" : "";
+    ta.placeholder = blk.splitSide ? blk.splitSide.toUpperCase() + " · " + blk.type : blk.type === "scene" ? "INT. LOCATION - DAY" : blk.type === "character" ? "CHARACTER" : "";
 
     ta.addEventListener("focus", () => {
       document.querySelectorAll(".block-row.is-active").forEach((r) => r.classList.remove("is-active"));
@@ -2662,6 +2968,19 @@
       const idx = blk.index;
       const off = ta.selectionStart || 0;
 
+      if (e.isComposing) return;
+      if (blk.splitGroup && e.altKey && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
+        e.preventDefault();
+        const side = e.key === "ArrowRight" ? "right" : "left";
+        const peer = state.blocks.find(b=>b.splitGroup === blk.splitGroup && b.splitSide === side);
+        if (peer) document.querySelector('textarea[data-block="' + peer.index + '"]')?.focus();
+        return;
+      }
+      if (blk.splitGroup && e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
+        e.preventDefault();
+        await runAction("split_screen",{op:"beat",index:idx});
+        return;
+      }
       // F1-F6 Element keys
       if (ELEMENT_F_MAP[e.key]) {
         e.preventDefault();
@@ -2712,7 +3031,7 @@
       }
     });
 
-    requestAnimationFrame(() => autoResize(ta));
+    queueResize(ta);
     return ta;
   }
 
@@ -2723,7 +3042,7 @@
 
     const renderedEditableBlocks = new Set();
     const { pages, rows } = state.layout;
-    const isRitual = Boolean(state.ritualMode && state.ritualMode.enabled);
+    const isRitual = isRitualOn();
 
     pages.forEach((page, pIdx) => {
       if (pIdx > 0) {
@@ -2777,7 +3096,8 @@
         // Dual Dialogue Group
         const bLeft = row.blockIdx >= 0 ? state.blocks[row.blockIdx] : null;
         const bRight = row.rightBlockIdx >= 0 ? state.blocks[row.rightBlockIdx] : null;
-        const dualGroup = (bLeft && bLeft.dualGroup) || (bRight && bRight.dualGroup);
+        const split = bLeft?.splitGroup || bRight?.splitGroup;
+        const dualGroup = split || bLeft?.dualGroup || bRight?.dualGroup;
 
         if (dualGroup) {
           const leftIds = [];
@@ -2787,7 +3107,7 @@
             const rr = rows[rIdx];
             const bl = rr.blockIdx >= 0 ? state.blocks[rr.blockIdx] : null;
             const br = rr.rightBlockIdx >= 0 ? state.blocks[rr.rightBlockIdx] : null;
-            const g = (bl && bl.dualGroup) || (br && br.dualGroup);
+            const g = bl?.splitGroup || br?.splitGroup || bl?.dualGroup || br?.dualGroup;
             if (g !== dualGroup) break;
             if (rr.blockIdx >= 0 && !leftIds.includes(rr.blockIdx)) leftIds.push(rr.blockIdx);
             if (rr.rightBlockIdx >= 0 && !rightIds.includes(rr.rightBlockIdx)) rightIds.push(rr.rightBlockIdx);
@@ -2796,7 +3116,7 @@
           }
 
           const dBox = document.createElement("div");
-          dBox.className = "dual-container";
+          dBox.className = split ? "dual-container split-beat" : "dual-container";
           dBox.innerHTML = `<span></span>`;
 
           const leftCol = document.createElement("div");
@@ -2809,6 +3129,11 @@
             if (!renderedEditableBlocks.has(bi)) {
               renderedEditableBlocks.add(bi);
               wrap.appendChild(createEditableTextarea(blk, state.cursor.block === bi));
+            } else {
+              const continuation = document.createElement("button");
+              continuation.textContent = "↖ Edit previous page";
+              continuation.onclick = () => document.querySelector('textarea[data-block="' + bi + '"]')?.focus();
+              wrap.appendChild(continuation);
             }
             leftCol.appendChild(wrap);
           }
@@ -2823,6 +3148,11 @@
             if (!renderedEditableBlocks.has(bi)) {
               renderedEditableBlocks.add(bi);
               wrap.appendChild(createEditableTextarea(blk, state.cursor.block === bi));
+            } else {
+              const continuation = document.createElement("button");
+              continuation.textContent = "↖ Edit previous page";
+              continuation.onclick = () => document.querySelector('textarea[data-block="' + bi + '"]')?.focus();
+              wrap.appendChild(continuation);
             }
             rightCol.appendChild(wrap);
           }
@@ -3266,6 +3596,7 @@
     pill.classList.remove("saved");
     pill.classList.add("saving");
     try {
+      await flushPendingSync();
       const res = await apiPost("/api/recovery/save", {});
       pill.classList.remove("saving");
       pill.classList.add("saved");
@@ -3278,6 +3609,7 @@
 
   async function restoreRecovery() {
     try {
+      await flushPendingSync();
       const res = await apiPost("/api/recovery/restore", {});
       state = res.state;
       $("recovery-banner").classList.remove("visible");
@@ -3405,6 +3737,7 @@
     }
     const b64 = btoa(bin);
     try {
+      await flushPendingSync();
       const res = await apiPost("/api/import", { filename: file.name, data: b64 });
       state = res.state;
       pendingFocus = { block: 0, offset: 0 };
@@ -3440,6 +3773,18 @@
     document.querySelectorAll(".el-btn").forEach((btn) => {
       btn.addEventListener("click", () => runAction("set_type", { type: btn.dataset.el, convert_only: true }));
     });
+    $("versions").onclick = () => versions();
+    $("version-save").onclick = () => versions("save");
+    $("version-restore").onclick = () => versions("restore");
+    $("version-close").onclick = () => $("versions-dialog").close();
+    $("split-screen").onchange = e => {
+      const op = e.target.value;
+      e.target.value = "";
+      if (op) runAction("split_screen",{op,index:state.cursor.block});
+    };
+    window.addEventListener("beforeunload",e=>{
+      if (pendingEdits.size) { e.preventDefault(); e.returnValue = ""; }
+    });
     $("btn-dual").addEventListener("click", () => runAction("toggle_dual_dialogue"));
     $("btn-add-block").addEventListener("click", () => runAction("insert_block", { type: "action", text: "" }));
     $("btn-del-block").addEventListener("click", () => runAction("delete_block", {}));
@@ -3451,11 +3796,37 @@
 
     // Ritual mode
     $("btn-ritual").addEventListener("click", () => runAction("toggle_ritual_mode", {}, false));
-    $("btn-ritual-exit").addEventListener("click", () => runAction("toggle_ritual_mode", { enabled: false }, false));
+    for (const child of $("ritual-crt-select").children) $("display-picker").append(child.cloneNode(true));
+    $("display-picker").onchange = e => {
+      if (!e.target.value) return;
+      previewDisplay = true;
+      document.body.classList.add("ritual-on");
+      applyCrtMode(e.target.value);
+      e.target.value = "";
+      renderChrome();
+      focusCurrent();
+    };
+    function focusCurrent() {
+      const field = document.querySelector('textarea[data-block="' + state.cursor.block + '"]');
+      if (field && !cardsMode) field.focus();
+      centerBeat();
+    }
+    $("btn-ritual-exit").addEventListener("click", () => {
+      if (previewDisplay) {
+        previewDisplay = false;
+        renderChrome();
+        focusCurrent();
+      } else runAction("toggle_ritual_mode", {enabled:false},false);
+    });
+    document.addEventListener("focusin", centerBeat);
+    document.addEventListener("input", centerBeat);
     $("btn-ritual-new-act").addEventListener("click", () => runAction("new_act_segment", {}));
     $("btn-ritual-cards").addEventListener("click", () => setCardsMode(!cardsMode));
     $("btn-ritual-macros").addEventListener("click", () => openMacrosModal());
-    $("ritual-crt-select").addEventListener("change", (e) => applyCrtMode(e.target.value));
+    $("ritual-crt-select").addEventListener("change", e => {
+      applyCrtMode(e.target.value);
+      focusCurrent();
+    });
     $("btn-crt-hum").addEventListener("click", () => applyCrtHum(!crtHum));
 
     // CRT cursor + status line tracking (coalesced to one update per frame)
@@ -3465,7 +3836,15 @@
     document.addEventListener("input", () => scheduleCursorUpdate(true), true);
     document.addEventListener("keyup", () => scheduleCursorUpdate(false), true);
     document.addEventListener("mouseup", () => scheduleCursorUpdate(true), true);
-    window.addEventListener("resize", () => layoutCrt());
+    let resizeId = 0;
+    window.addEventListener("resize", () => {
+      if (!resizeId) resizeId = requestAnimationFrame(()=>{ resizeId = 0; layoutCrt(); });
+    });
+    $("dos-scale").onchange = e => {
+      dosScale = e.target.value;
+      try { localStorage.setItem("slugline_scale",dosScale); } catch {}
+      layoutCrt();
+    };
     $("ritual-theme-select").addEventListener("change", (e) =>
       runAction("set_ritual_theme", { theme: e.target.value }, false)
     );
@@ -3492,7 +3871,7 @@
           renderChrome();
         } else if (act === "export") {
           $("status-msg").textContent = "Exporting screenplay PDF…";
-          window.location.href = "/api/export?format=pdf";
+          await exportDraft("pdf");
         }
       });
     });
@@ -3572,11 +3951,7 @@
       const val = e.target.value;
       if (!val) return;
       e.target.value = "";
-      if (val === "pdf-tinted") {
-        window.location.href = "/api/export?format=pdf&tint_revised_pages=1";
-      } else {
-        window.location.href = `/api/export?format=${encodeURIComponent(val)}`;
-      }
+      exportDraft(val);
     });
 
     // Drag & Drop anywhere (files only — ignore internal Index Card drags)
@@ -3613,6 +3988,7 @@
 
     // Global Keyboard Shortcuts
     window.addEventListener("keydown", async (e) => {
+      if ($("versions-dialog").open) return;
       if (e.key === "Escape" && $("macros-modal").classList.contains("open")) {
         e.preventDefault();
         closeMacrosModal();
@@ -3640,7 +4016,7 @@
         }
       } else if (mod && e.shiftKey && e.key.toLowerCase() === "r") {
         e.preventDefault();
-        runAction("toggle_ritual_mode", {}, false);
+        if (previewDisplay) $("btn-ritual-exit").click(); else runAction("toggle_ritual_mode", {}, false);
       } else if (mod && e.shiftKey && e.key.toLowerCase() === "c") {
         e.preventDefault();
         setCardsMode(!cardsMode);

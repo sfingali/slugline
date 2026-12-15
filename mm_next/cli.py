@@ -105,6 +105,8 @@ def cmd_web(args: argparse.Namespace) -> int:
         ctrl.open_file(Path(args.file))
     run_web_server(
         ctrl,
+        room=args.room,
+        backup_dir=args.backup_dir,
         host=args.host,
         port=args.port,
         open_browser=not args.no_browser,
@@ -144,7 +146,9 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_web = sub.add_parser("web", help="Launch offline local Web / CRT GUI")
     p_web.add_argument("file", nargs="?", help="Optional screenplay file to open")
-    p_web.add_argument("--host", default="127.0.0.1", help="Bind host (default: 127.0.0.1)")
+    p_web.add_argument("--room", action="store_true", help="Open a private live co-writing room on loopback")
+    p_web.add_argument("--backup-dir", type=Path, help="Auto-save MMX versions to this local or synced folder")
+    p_web.add_argument("--host", default="127.0.0.1", help="Loopback host (127.0.0.1 or localhost)")
     p_web.add_argument("--port", type=int, default=8765, help="Bind port (default: 8765)")
     p_web.add_argument("--no-browser", action="store_true", help="Do not open a browser window automatically")
 

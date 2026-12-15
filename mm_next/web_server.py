@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 import json
+import secrets
 import re
 import tempfile
 import threading
@@ -27,6 +28,9 @@ from .production import (
     revision_report,
     scene_report,
 )
+from .versions import Versions
+from .room import Conflict, Room, replace_text
+from .split import edit_split
 from .storage import check_recovery, doc_digest, load_mmx, write_recovery
 
 UI_HTML_PATH = Path(__file__).with_name("web_ui.html")
@@ -70,6 +74,8 @@ def serialize_state(ctrl: EditorController) -> Dict[str, Any]:
             "sceneLabel": slabel,
             "omitted": b.omitted,
             "revisionId": b.revision_id,
+            "splitGroup": b.split_group,
+            "splitSide": b.split_side,
             "dualGroup": b.dual_group,
             "dualSide": b.dual_side,
             "pageBreakBefore": b.page_break_before,
@@ -205,6 +211,10 @@ def _apply_action(ctrl: EditorController, payload: Dict[str, Any]) -> Any:
     if not action:
         raise ValueError("Missing 'action' field.")
 
+    if action == "split_screen":
+        edit_split(ctrl, str(payload.get("op")), int(payload.get("index", ctrl.cursor.block)))
+        return {"index": ctrl.cursor.block}
+
     if action == "insert_block":
         idx = payload.get("index")
         if idx is None:
@@ -212,6 +222,8 @@ def _apply_action(ctrl: EditorController, payload: Dict[str, Any]) -> Any:
         idx = max(0, min(len(ctrl.doc.blocks), int(idx)))
         etype = _parse_element_type(payload.get("type", "action"))
         text = str(payload.get("text", ""))
+        if idx and ctrl.doc.blocks[idx-1].split_group and etype == ElementType.SCENE:
+            raise ValueError("End split screen before inserting a scene.")
         ctrl.history.checkpoint(ctrl.doc, ctrl.cursor, label="insert-block")
         blk = ctrl.doc.insert_block(idx, etype, text)
         ctrl.cursor.block = idx
@@ -227,12 +239,16 @@ def _apply_action(ctrl: EditorController, payload: Dict[str, Any]) -> Any:
             raise ValueError(f"Block index out of range: {idx}")
         text = str(payload.get("text", ""))
         coalesce = bool(payload.get("coalesce", True))
-        ctrl.history.checkpoint(ctrl.doc, ctrl.cursor, label="typing", typing=coalesce)
         blk = ctrl.doc.blocks[idx]
+        if "id" in payload and payload["id"] != blk.id:
+            raise ValueError("Paragraph changed position. Preserve this edit and reload.")
+        etype = _parse_element_type(payload["type"]) if payload.get("type") is not None else blk.type
+        if blk.split_group and etype == ElementType.SCENE:
+            raise ValueError("End split screen before adding a scene.")
+        ctrl.history.checkpoint(ctrl.doc, ctrl.cursor, label="typing", typing=coalesce)
         changed = blk.text != text
-        blk.text = text
-        if "type" in payload and payload["type"] is not None:
-            blk.type = _parse_element_type(payload["type"])
+        replace_text(blk, text)
+        blk.type = etype
         if changed:
             ctrl._mark_revised(idx)
         ctrl.cursor.block = idx
@@ -697,7 +713,12 @@ class MovieMasterHTTPServer(ThreadingHTTPServer):
         ctrl: EditorController,
         recovery_dir: Optional[Path] = None,
         auto_recovery_interval: float = 60.0,
+        room: bool = False,
+        backup_dir: Optional[Path] = None,
     ) -> None:
+        if server_address[0] not in ("127.0.0.1", "localhost"):
+            raise ValueError("Use loopback and a private tunnel for remote writing.")
+        self.room = Room(ctrl) if room else None
         self.ctrl: EditorController = ctrl
         self.lock: threading.RLock = threading.RLock()
         self.recovery_dir: Path = (
@@ -708,6 +729,12 @@ class MovieMasterHTTPServer(ThreadingHTTPServer):
         self.auto_recovery_interval: float = float(auto_recovery_interval)
         self.last_recovery_saved_at: Optional[float] = None
         self.last_recovery_digest: Optional[str] = None
+        if recovery_dir is None and not ctrl.file_path and self.recovery_dir == Path("/"):
+            self.recovery_dir = Path.home() / "Library" / "Application Support" / "Slugline"
+        self.auto_versions = backup_dir is not None or room
+        self.versions = Versions(backup_dir.expanduser() if backup_dir else self.recovery_dir / ".slugline-versions")
+        self.last_version_digest = doc_digest(ctrl.doc)
+        self.backup_error = ""
         self._recovery_stop = threading.Event()
         self._recovery_thread: Optional[threading.Thread] = None
         super().__init__(server_address, MovieMasterRequestHandler)
@@ -721,24 +748,37 @@ class MovieMasterHTTPServer(ThreadingHTTPServer):
 
     def _auto_recovery_loop(self) -> None:
         while not self._recovery_stop.wait(timeout=self.auto_recovery_interval):
-            try:
-                with self.lock:
-                    if not self.ctrl.dirty:
-                        continue
-                    cur_digest = doc_digest(self.ctrl.doc)
-                    if cur_digest == self.last_recovery_digest:
-                        continue
+            with self.lock:
+                digest = doc_digest(self.ctrl.doc)
+                if self.auto_versions and digest != self.last_version_digest:
+                    try:
+                        self.snapshot()
+                    except OSError as exc:
+                        self.backup_error = str(exc)
+                if self.room or digest in (self.ctrl.saved_digest, self.last_recovery_digest):
+                    continue
+                try:
                     self.recovery_dir.mkdir(parents=True, exist_ok=True)
                     write_recovery(self.ctrl.doc, self.recovery_dir)
                     self.last_recovery_saved_at = time.time()
-                    self.last_recovery_digest = cur_digest
-            except Exception:
-                # Never crash background recovery thread on transient filesystem errors.
-                continue
+                    self.last_recovery_digest = digest
+                except OSError:
+                    continue
+
+    def snapshot(self) -> str:
+        name = self.versions.save(self.ctrl.doc)
+        self.last_version_digest = doc_digest(self.ctrl.doc)
+        self.backup_error = ""
+        return name
 
     def server_close(self) -> None:
         self._recovery_stop.set()
-        super().server_close()
+        try:
+            with self.lock:
+                if self.auto_versions and doc_digest(self.ctrl.doc) != self.last_version_digest:
+                    self.snapshot()
+        finally:
+            super().server_close()
 
 
 class MovieMasterRequestHandler(BaseHTTPRequestHandler):
@@ -759,6 +799,9 @@ class MovieMasterRequestHandler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(data)))
         self.send_header("Cache-Control", "no-store")
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("X-Frame-Options", "DENY")
         if extra_headers:
             for k, v in extra_headers.items():
                 self.send_header(k, v)
@@ -781,12 +824,83 @@ class MovieMasterRequestHandler(BaseHTTPRequestHandler):
             raise ValueError("JSON body must be an object.")
         return data
 
+    def _reject(self, message: str, code: int) -> bool:
+        # Drain a short request so clients receive the status before close.
+        size = self.headers.get("Content-Length", "0")
+        if self.command == "POST" and size.isdecimal() and len(size) <= 5:
+            self.connection.settimeout(2)
+            try:
+                self.rfile.read(int(size))
+            except OSError:
+                pass
+        self._send_json({"error": message}, code)
+        return False
+
+    def _allow(self, path: str) -> bool:
+        host = self.headers.get("Host", "")
+        origin = self.headers.get("Origin")
+        if (self.server.server_address[0] == "127.0.0.1"
+                and host.partition(":")[0] not in ("localhost", "127.0.0.1")):
+            return self._reject("Invalid local host.", 403)
+        if origin and origin not in ("http://" + host, "https://" + host):
+            return self._reject("Cross-origin request rejected.", 403)
+        if self.command == "POST" and self.headers.get_content_type() != "application/json":
+            return self._reject("Expected JSON.", 415)
+        room = self.server.room
+        if not room or path in ("/", "/index.html"):
+            return True
+        token = self.headers.get("Authorization", "").encode()
+        if not secrets.compare_digest(token, ("Bearer " + room.key).encode()):
+            return self._reject("Open the current private invitation link.", 401)
+        if path not in ("/api/room", "/api/export", "/api/versions/save"):
+            return self._reject("Unavailable in a shared room.", 403)
+        return True
+
+    def _versions(self, path: str) -> None:
+        try:
+            body = self._read_json_body() if self.command == "POST" else {}
+            server = self.server
+            with server.lock:
+                ctrl = server.ctrl
+                if path == "/api/versions":
+                    result = {"versions": server.versions.entries(), "folder": str(server.versions.directory),
+                              "automatic": server.auto_versions, "warning": server.backup_error}
+                elif path == "/api/versions/save":
+                    result = {"name": server.snapshot()}
+                else:
+                    restored = server.versions.read(str(body.get("name")))
+                    safety = server.snapshot()
+                    ctrl.history.checkpoint(ctrl.doc, ctrl.cursor, label="restore-version")
+                    ctrl.doc = restored
+                    ctrl.file_path = None
+                    ctrl.cursor.block = ctrl.cursor.offset = 0
+                    ctrl.clear_selection()
+                    ctrl.relayout()
+                    ctrl.status = "Version restored. Previous draft backed up."
+                    result = {"safety": safety, "state": serialize_state(ctrl)}
+            self._send_json(result)
+        except (OSError, ValueError, TypeError, KeyError) as exc:
+            self._send_json({"error": str(exc)}, 400)
+
     def do_GET(self) -> None:
         parsed = urlparse(self.path)
         path = parsed.path
+        if not self._allow(path):
+            return
         qs = parse_qs(parsed.query)
+        if path == "/api/versions":
+            return self._versions(path)
+        if path == "/api/room" and self.server.room:
+            with self.server.lock:
+                result = self.server.room.state(*[(qs.get(k) or [""])[0] for k in ("client", "name", "focus", "since")])
+                result["backupFailed"] = bool(self.server.backup_error)
+            self._send_json(result)
+            return
 
         if path in ("/", "/index.html"):
+            if self.server.room:
+                self._send_bytes(UI_HTML_PATH.with_name("room.html").read_bytes(), "text/html; charset=utf-8")
+                return
             if not UI_HTML_PATH.exists():
                 self._send_json({"ok": False, "error": "web_ui.html not found"}, status=HTTPStatus.NOT_FOUND)
                 return
@@ -880,6 +994,21 @@ class MovieMasterRequestHandler(BaseHTTPRequestHandler):
         parsed = urlparse(self.path)
         path = parsed.path
 
+        if not self._allow(path):
+            return
+        if path in ("/api/versions/save", "/api/versions/restore"):
+            return self._versions(path)
+        if path == "/api/room" and self.server.room:
+            try:
+                body = self._read_json_body()
+                with self.server.lock:
+                    result = self.server.room.apply(body)
+                self._send_json(result)
+            except Conflict as exc:
+                self._send_json({"error": str(exc)}, 409)
+            except (ValueError, KeyError, TypeError) as exc:
+                self._send_json({"error": str(exc)}, 400)
+            return
         if path == "/api/action":
             try:
                 payload = self._read_json_body()
@@ -897,11 +1026,13 @@ class MovieMasterRequestHandler(BaseHTTPRequestHandler):
             try:
                 payload = self._read_json_body()
                 filename = str(payload.get("filename", "import.fountain")).strip() or "import.fountain"
-                b64 = payload.get("data", payload.get("content_base64", ""))
+                b64 = payload.get("data", payload.get("content_base64", payload.get("contentBase64", "")))
                 if not isinstance(b64, str) or not b64:
                     raise ValueError("Missing base64 'data' field.")
                 raw = base64.b64decode(b64, validate=True)
                 safe_name = Path(filename).name
+                if Path(safe_name).suffix.lower() == ".ppg":
+                    raise ValueError("Open multi-file PPG projects locally with the CLI.")
                 with self.server.lock:
                     with tempfile.TemporaryDirectory(prefix="mm_next_import_") as tmpdir:
                         tmp_file = Path(tmpdir) / safe_name
@@ -978,6 +1109,8 @@ def create_server(
     port: int = 8765,
     recovery_dir: Optional[Path] = None,
     auto_recovery_interval: float = 60.0,
+    room: bool = False,
+    backup_dir: Optional[Path] = None,
 ) -> MovieMasterHTTPServer:
     """Create a configured ThreadingHTTPServer bound to (host, port)."""
     return MovieMasterHTTPServer(
@@ -985,6 +1118,8 @@ def create_server(
         ctrl,
         recovery_dir=recovery_dir,
         auto_recovery_interval=auto_recovery_interval,
+        room=room,
+        backup_dir=backup_dir,
     )
 
 
@@ -993,11 +1128,18 @@ def run_web_server(
     host: str = "127.0.0.1",
     port: int = 8765,
     open_browser: bool = True,
+    room: bool = False,
+    backup_dir: Optional[Path] = None,
 ) -> None:
     """Start the offline Slugline web GUI server and optionally open the browser."""
-    server = create_server(ctrl, host=host, port=port)
+    server = create_server(ctrl, host=host, port=port, room=room, backup_dir=backup_dir)
     actual_host, actual_port = server.server_address[:2]
     url = f"http://{actual_host}:{actual_port}/"
+    if server.room:
+        print("Private writer link. Share only with trusted co-writers via a private tunnel.")
+        url += "#key=" + server.room.key
+    if server.auto_versions:
+        print(f"MMX versions folder: {server.versions.directory}")
     print(f"Slugline Web GUI running at {url} (Ctrl+C to stop)")
     if open_browser:
         threading.Timer(0.25, lambda: webbrowser.open(url)).start()

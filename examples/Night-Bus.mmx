@@ -1,0 +1,415 @@
+{
+  "format": "moviemaster-next",
+  "schemaVersion": 1,
+  "meta": {
+    "title": "Night Bus",
+    "credit": "Written by",
+    "authors": [],
+    "source": "",
+    "draftDate": "",
+    "contact": "",
+    "formatPreset": "film-production",
+    "showSceneContd": false,
+    "showCharContd": true,
+    "ritualMode": {
+      "enabled": false,
+      "segmentPageCap": 40,
+      "enforceCap": "soft",
+      "theme": "mono-white"
+    }
+  },
+  "sceneLock": {
+    "numberingVisible": false,
+    "locked": false,
+    "registry": []
+  },
+  "pageLock": {
+    "locked": false,
+    "lockedPages": []
+  },
+  "revisions": {
+    "revisionMode": false,
+    "activeSetId": null,
+    "sets": [
+      {
+        "id": "rev-white",
+        "name": "Full White",
+        "color": "#FFFFFF",
+        "mark": "",
+        "date": ""
+      }
+    ]
+  },
+  "roles": [
+    "LOU"
+  ],
+  "macros": {},
+  "segments": [],
+  "blocks": [
+    {
+      "id": "b-1e2bd650437344958f29f263f9a6c32a",
+      "type": "scene",
+      "sceneId": 0,
+      "omitted": false,
+      "revisionId": null,
+      "dualGroup": null,
+      "dualSide": null,
+      "pageBreakBefore": false,
+      "runs": [
+        {
+          "text": "INT. CONTROL ROOM / EXT. DEPOT - NIGHT",
+          "bold": false,
+          "italic": false,
+          "underline": false
+        }
+      ],
+      "breakdown": {
+        "cast": [],
+        "extras": [],
+        "stunts": [],
+        "vehicles": [],
+        "props": [],
+        "wardrobe": [],
+        "makeup": [],
+        "sfx": [],
+        "vfx": [],
+        "sound": [],
+        "animals": [],
+        "set_dressing": [],
+        "equipment": [],
+        "notes": ""
+      },
+      "legacyMeta": null
+    },
+    {
+      "id": "b-c46d6bd37aac47288ceae4635c1cf3cb",
+      "type": "action",
+      "sceneId": 0,
+      "omitted": false,
+      "revisionId": null,
+      "dualGroup": null,
+      "dualSide": null,
+      "splitGroup": "split-dbefe2866c91447e82ea72a7b0d2fadb",
+      "splitSide": "left",
+      "pageBreakBefore": false,
+      "runs": [
+        {
+          "text": "Lou keeps one hand on the radio.",
+          "bold": false,
+          "italic": false,
+          "underline": false
+        }
+      ],
+      "breakdown": {
+        "cast": [],
+        "extras": [],
+        "stunts": [],
+        "vehicles": [],
+        "props": [],
+        "wardrobe": [],
+        "makeup": [],
+        "sfx": [],
+        "vfx": [],
+        "sound": [],
+        "animals": [],
+        "set_dressing": [],
+        "equipment": [],
+        "notes": ""
+      },
+      "legacyMeta": null
+    },
+    {
+      "id": "b-50d19ab7c33a421782334379f5d55260",
+      "type": "action",
+      "sceneId": 0,
+      "omitted": false,
+      "revisionId": null,
+      "dualGroup": null,
+      "dualSide": null,
+      "splitGroup": "split-dbefe2866c91447e82ea72a7b0d2fadb",
+      "splitSide": "right",
+      "pageBreakBefore": false,
+      "runs": [
+        {
+          "text": "The driver kills the lights.",
+          "bold": false,
+          "italic": false,
+          "underline": false
+        }
+      ],
+      "breakdown": {
+        "cast": [],
+        "extras": [],
+        "stunts": [],
+        "vehicles": [],
+        "props": [],
+        "wardrobe": [],
+        "makeup": [],
+        "sfx": [],
+        "vfx": [],
+        "sound": [],
+        "animals": [],
+        "set_dressing": [],
+        "equipment": [],
+        "notes": ""
+      },
+      "legacyMeta": null
+    },
+    {
+      "id": "b-2c1213da498c41509a21921cdc5a7780",
+      "type": "action",
+      "sceneId": 0,
+      "omitted": false,
+      "revisionId": null,
+      "dualGroup": null,
+      "dualSide": null,
+      "splitGroup": "split-e97d9faf59bc4269a29a4800d79f8225",
+      "splitSide": "left",
+      "pageBreakBefore": false,
+      "runs": [
+        {
+          "text": "A pencil taps twice against the desk.",
+          "bold": false,
+          "italic": false,
+          "underline": false
+        }
+      ],
+      "breakdown": {
+        "cast": [],
+        "extras": [],
+        "stunts": [],
+        "vehicles": [],
+        "props": [],
+        "wardrobe": [],
+        "makeup": [],
+        "sfx": [],
+        "vfx": [],
+        "sound": [],
+        "animals": [],
+        "set_dressing": [],
+        "equipment": [],
+        "notes": ""
+      },
+      "legacyMeta": null
+    },
+    {
+      "id": "b-ef5b8a29b4314c56a80fbd4164239ab0",
+      "type": "action",
+      "sceneId": 0,
+      "omitted": false,
+      "revisionId": null,
+      "dualGroup": null,
+      "dualSide": null,
+      "splitGroup": "split-e97d9faf59bc4269a29a4800d79f8225",
+      "splitSide": "right",
+      "pageBreakBefore": false,
+      "runs": [
+        {
+          "text": "Two flashes from the cab.",
+          "bold": false,
+          "italic": false,
+          "underline": false
+        }
+      ],
+      "breakdown": {
+        "cast": [],
+        "extras": [],
+        "stunts": [],
+        "vehicles": [],
+        "props": [],
+        "wardrobe": [],
+        "makeup": [],
+        "sfx": [],
+        "vfx": [],
+        "sound": [],
+        "animals": [],
+        "set_dressing": [],
+        "equipment": [],
+        "notes": ""
+      },
+      "legacyMeta": null
+    },
+    {
+      "id": "b-24f44e728df34842bf3cdc0dc6cc1726",
+      "type": "character",
+      "sceneId": 0,
+      "omitted": false,
+      "revisionId": null,
+      "dualGroup": null,
+      "dualSide": null,
+      "splitGroup": "split-60a10ed42cc24a62abb22c537806126c",
+      "splitSide": "left",
+      "pageBreakBefore": false,
+      "runs": [
+        {
+          "text": "LOU",
+          "bold": false,
+          "italic": false,
+          "underline": false
+        }
+      ],
+      "breakdown": {
+        "cast": [],
+        "extras": [],
+        "stunts": [],
+        "vehicles": [],
+        "props": [],
+        "wardrobe": [],
+        "makeup": [],
+        "sfx": [],
+        "vfx": [],
+        "sound": [],
+        "animals": [],
+        "set_dressing": [],
+        "equipment": [],
+        "notes": ""
+      },
+      "legacyMeta": null
+    },
+    {
+      "id": "b-624d1d52eb754268a30e54b46c999e05",
+      "type": "dialogue",
+      "sceneId": 0,
+      "omitted": false,
+      "revisionId": null,
+      "dualGroup": null,
+      "dualSide": null,
+      "splitGroup": "split-60a10ed42cc24a62abb22c537806126c",
+      "splitSide": "left",
+      "pageBreakBefore": false,
+      "runs": [
+        {
+          "text": "There you are.",
+          "bold": false,
+          "italic": false,
+          "underline": false
+        }
+      ],
+      "breakdown": {
+        "cast": [],
+        "extras": [],
+        "stunts": [],
+        "vehicles": [],
+        "props": [],
+        "wardrobe": [],
+        "makeup": [],
+        "sfx": [],
+        "vfx": [],
+        "sound": [],
+        "animals": [],
+        "set_dressing": [],
+        "equipment": [],
+        "notes": ""
+      },
+      "legacyMeta": null
+    },
+    {
+      "id": "b-4a0c122c660c49028bbe383e4e790ba0",
+      "type": "action",
+      "sceneId": 0,
+      "omitted": false,
+      "revisionId": null,
+      "dualGroup": null,
+      "dualSide": null,
+      "splitGroup": "split-60a10ed42cc24a62abb22c537806126c",
+      "splitSide": "right",
+      "pageBreakBefore": false,
+      "runs": [
+        {
+          "text": "The driver smiles. She can hear him breathing.",
+          "bold": false,
+          "italic": false,
+          "underline": false
+        }
+      ],
+      "breakdown": {
+        "cast": [],
+        "extras": [],
+        "stunts": [],
+        "vehicles": [],
+        "props": [],
+        "wardrobe": [],
+        "makeup": [],
+        "sfx": [],
+        "vfx": [],
+        "sound": [],
+        "animals": [],
+        "set_dressing": [],
+        "equipment": [],
+        "notes": ""
+      },
+      "legacyMeta": null
+    },
+    {
+      "id": "b-7872aeaa3dde493fab304472619d95cb",
+      "type": "scene",
+      "sceneId": 0,
+      "omitted": false,
+      "revisionId": null,
+      "dualGroup": null,
+      "dualSide": null,
+      "pageBreakBefore": false,
+      "runs": [
+        {
+          "text": "EXT. DEPOT - NIGHT",
+          "bold": false,
+          "italic": false,
+          "underline": false
+        }
+      ],
+      "breakdown": {
+        "cast": [],
+        "extras": [],
+        "stunts": [],
+        "vehicles": [],
+        "props": [],
+        "wardrobe": [],
+        "makeup": [],
+        "sfx": [],
+        "vfx": [],
+        "sound": [],
+        "animals": [],
+        "set_dressing": [],
+        "equipment": [],
+        "notes": ""
+      },
+      "legacyMeta": null
+    },
+    {
+      "id": "b-2d97cc84af6241b5a27d95e6246ae987",
+      "type": "action",
+      "sceneId": 0,
+      "omitted": false,
+      "revisionId": null,
+      "dualGroup": null,
+      "dualSide": null,
+      "pageBreakBefore": false,
+      "runs": [
+        {
+          "text": "The bus pulls away.",
+          "bold": false,
+          "italic": false,
+          "underline": false
+        }
+      ],
+      "breakdown": {
+        "cast": [],
+        "extras": [],
+        "stunts": [],
+        "vehicles": [],
+        "props": [],
+        "wardrobe": [],
+        "makeup": [],
+        "sfx": [],
+        "vfx": [],
+        "sound": [],
+        "animals": [],
+        "set_dressing": [],
+        "equipment": [],
+        "notes": ""
+      },
+      "legacyMeta": null
+    }
+  ],
+  "legacySCR": null
+}

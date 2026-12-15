@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Slugline · Writing room</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#192126;color:#dce7e7;font:14px system-ui}
+header{position:sticky;top:0;background:#11191e;z-index:2;border-bottom:1px solid #445055}
+nav,footer{max-width:980px;margin:auto;padding:12px 18px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+strong{font-size:16px;margin-right:auto}
+input,select,button{font:inherit;background:#25343b;color:inherit;border:1px solid #445960;border-radius:4px;padding:6px 9px}
+button{cursor:pointer}button:hover,button:focus{border-color:#82dcc3}
+#save{background:#92e0c3;color:#0e2921}
+#status,#people{color:#92e0c3;overflow-wrap:anywhere}
+#people{margin-right:auto}
+main{width:min(100%,800px);margin:28px auto 100px;padding:6% min(8vw,90px);background:#fffdf6;color:#242528}
+section{margin:12px 0}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4%}
+.pair>div{min-width:0}
+article{position:relative;padding:3px 4px;scroll-margin:160px 0}
+article:focus-within{background:#e2f5ee;outline:1px solid #84c5ad}
+article[data-writer]:after{content:attr(data-writer);position:absolute;right:0;top:-13px;background:#1a675d;color:white;font:11px system-ui;padding:1px 5px}
+textarea{display:block;width:100%;margin:0;padding:0;resize:none;overflow:hidden;font:16px/1.35 Courier,monospace;background:none;color:inherit;border:none;outline:none}
+.scene,.character,.transition,.shot{text-transform:uppercase}
+.scene{font-weight:bold}.character,.paren{text-align:center}.transition{text-align:right}
+section:not(.pair) .dialogue{padding:0 16%}
+dialog{background:#192126;color:#fff;width:min(600px,96%);border:1px solid #79908e;border-radius:6px}
+dialog::backdrop{background:#101718bb}dialog textarea,pre{background:#fffdf6;color:#111;white-space:pre-wrap;overflow:auto;max-height:28vh;padding:12px}
+dialog button{margin:12px 4px 0 0}
+</style>
+<header>
+<nav><strong id="title">Slugline · Writing room</strong><input id="name" maxlength="32" size="12" value="Writer" aria-label="Your name"><button id="save">Back up</button><button id="mmx">MMX ↓</button><button id="pdf">PDF ↓</button></nav>
+<nav><select id="type" aria-label="New element"><option value="action">Action</option><option value="scene">Scene</option><option value="character">Character</option><option value="dialogue">Dialogue</option><option value="paren">Parenthetical</option><option value="transition">Transition</option></select>
+<button data-op="insert">+ After</button><button data-op="start">Split</button><button data-op="beat">+ Beat</button><button data-op="end">Full width</button>
+<span id="people"></span><span id="status" role="status">Connecting…</span></nav>
+</header>
+<main id="script" aria-label="Shared screenplay"></main>
+<dialog id="conflict">
+<h2>Two edits to this paragraph</h2>
+<p>Latest shared text</p><pre id="theirs"></pre>
+<label>Your draft · edit to combine both versions<textarea id="mine" rows="6"></textarea></label>
+<button id="merge">Submit my edit</button><button id="accept">Keep shared text</button>
+</dialog>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const key = new URLSearchParams(location.hash.slice(1)).get("key");
+const client = crypto.randomUUID();
+const drafts = new Map(), fields = new Map();
+let rev = -1, blocks = [], focused = "", conflict = null, busy = false, timer, queued;
+const status = s => $("status").textContent = s;
+async function request(path, body, raw = false) {
+  const res = await fetch(path, {
+    method: body ? "POST" : "GET",
+    headers: {Authorization:"Bearer " + key, "Content-Type":"application/json"},
+    body: body && JSON.stringify(body), cache:"no-store"
+  });
+  if (!res.ok) {
+    const err = new Error((await res.json()).error);
+    err.conflict = res.status === 409;
+    throw err;
+  }
+  return raw ? res.blob() : res.json();
+}
+function resize(input) {
+  input.style.height = "auto";
+  input.style.height = input.scrollHeight + "px";
+}
+function draw() {
+  const main = $("script");
+  const active = document.activeElement;
+  const target = active.dataset.id, a = active.selectionStart, z = active.selectionEnd;
+  const y = window.scrollY;
+  main.replaceChildren();
+  fields.clear();
+  let section, last;
+  for (const b of blocks) {
+    if (!b.group || last !== b.group) {
+      section = document.createElement("section");
+      if (b.group) {
+        section.className = "pair";
+        section.append(document.createElement("div"), document.createElement("div"));
+      }
+      main.append(section);
+    }
+    last = b.group;
+    const row = document.createElement("article");
+    const ta = document.createElement("textarea");
+    fields.set(b.id,ta);
+    ta.dataset.id = b.id;
+    ta.className = b.type;
+    ta.rows = 1;
+    ta.placeholder = [b.side,b.type].filter(Boolean).join(" · ");
+    ta.setAttribute("aria-label",ta.placeholder);
+    ta.value = drafts.get(b.id)?.text ?? b.text;
+    ta.onfocus = () => { focused = b.id; };
+    ta.onkeydown = e => {
+      if (e.key === "Enter" && !e.isComposing) {
+        e.preventDefault();
+        $("type").value = ({character:"dialogue",paren:"dialogue"})[b.type] || "action";
+        document.querySelector('[data-op="insert"]').click();
+      }
+    };
+    ta.oninput = () => {
+      resize(ta);
+      const old = drafts.get(b.id);
+      drafts.set(b.id, {text:ta.value.replace(/[\r\n]+/g," "), base:old?.base ?? blocks.find(row=>row.id === b.id).base});
+      status("Editing…");
+      schedule(240);
+    };
+    row.append(ta);
+    (b.group ? section.children[Number(b.side === "right")] : section).append(row);
+  }
+  const heights = Array.from(fields.values(), el => el.scrollHeight);
+  let i = 0;
+  for (const el of fields.values()) el.style.height = heights[i++] + "px";
+  if (fields.has(target)) {
+    fields.get(target).focus({preventScroll:true});
+    fields.get(target).setSelectionRange(a,z);
+    window.scrollTo(0,y);
+  }
+}
+async function refresh(force = false) {
+  const query = new URLSearchParams({client, name:$("name").value, focus:focused, since:force ? -1 : rev});
+  const data = await request("/api/room?" + query);
+  $("title").textContent = (data.title || "Untitled") + " · Writing room";
+  $("people").textContent = data.writers.map(w=>w.name).join(", ");
+  if (data.blocks) {
+    const previous = blocks;
+    blocks = data.blocks;
+    rev = data.revision;
+    if (previous.length !== blocks.length || blocks.some((b,i) =>
+        b.id !== previous[i].id || b.group !== previous[i].group || b.side !== previous[i].side)) {
+      draw();
+    } else {
+      for (const b of blocks) {
+        const input = fields.get(b.id);
+        if (!drafts.has(b.id) && input.value !== b.text) {
+          const pos = input.selectionStart;
+          input.value = b.text;
+          input.setSelectionRange(pos,pos);
+          resize(input);
+        }
+      }
+    }
+    if (!focused && blocks.length) focused = blocks[0].id;
+  }
+  document.querySelectorAll("[data-writer]").forEach(el => delete el.dataset.writer);
+  for (const w of data.writers) {
+    const field = fields.get(w.focus);
+    if (field) field.parentElement.dataset.writer = w.name;
+  }
+  status(data.backupFailed ? "Backup failed · export MMX" : drafts.size ? "Editing…" : "Live · v" + rev);
+}
+function schedule(ms) {
+  clearTimeout(timer);
+  timer = setTimeout(()=>sync(), ms);
+}
+async function sync(command) {
+  if (busy || conflict) {
+    if (command && !conflict && !queued) queued = command;
+    else if (command) status("Syncing · repeat command when live");
+    return;
+  }
+  busy = true;
+  try {
+    for (const [id,draft] of drafts) {
+      try {
+        const response = await request("/api/room", {op:"text", id, ...draft});
+        const current = drafts.get(id);
+        if (current === draft) drafts.delete(id);
+        else current.base = response.base;
+        const b = blocks.find(b=>b.id === id);
+        b.base = response.base;
+        b.text = draft.text;
+      } catch (e) {
+        if (!e.conflict) throw e;
+        await refresh(true);
+        const b = blocks.find(b=>b.id === id);
+        if (b.text === drafts.get(id).text) { drafts.delete(id); continue; }
+        conflict = {id, base:b.base};
+        $("theirs").textContent = b.text;
+        $("mine").value = drafts.get(id).text;
+        $("conflict").showModal();
+        return;
+      }
+    }
+    if (command) await command();
+    await refresh();
+  } catch (e) {
+    status(e.message + (drafts.size ? " · draft retained" : ""));
+  } finally {
+    busy = false;
+    if (conflict) queued = null;
+    else if (queued) {
+      const next = queued;
+      queued = null;
+      sync(next);
+    } else schedule(drafts.size ? 650 : document.hidden ? 5000 : 1200);
+  }
+}
+$("conflict").oncancel = e => e.preventDefault();
+function resolve(useMine) {
+  const {id,base} = conflict;
+  const el = fields.get(id);
+  if (useMine) drafts.set(id, {base,text:$("mine").value});
+  else drafts.delete(id);
+  el.value = useMine ? $("mine").value : $("theirs").textContent;
+  resize(el);
+  conflict = null;
+  $("conflict").close();
+  sync();
+}
+$("accept").onclick = () => resolve(false);
+$("merge").onclick = () => resolve(true);
+for (const btn of document.querySelectorAll("[data-op]")) {
+  btn.onclick = () => {
+    const id = focused;
+    sync(async () => {
+      const b = blocks.find(b=>b.id === id);
+      if (!b) return;
+      const r = await request("/api/room", {id, base:b.base, revision:rev, type:$("type").value, op:btn.dataset.op});
+      await refresh();
+      fields.get(r.id)?.focus();
+    });
+  };
+}
+$("save").onclick = () => sync(async () => {
+  await request("/api/versions/save", {});
+  $("save").textContent = "Saved ✓";
+  setTimeout(()=>$("save").textContent = "Back up",2000);
+});
+for (const fmt of ["mmx","pdf"]) $(fmt).onclick = () => sync(async () => {
+  const blob = await request("/api/export?format=" + fmt, null, true);
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "Screenplay." + fmt;
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),10000);
+});
+window.onbeforeunload = e => { if (drafts.size) { e.preventDefault(); e.returnValue = ""; } };
+window.addEventListener("resize",()=>{for(const el of fields.values()) resize(el);});
+if (key) sync(); else status("Use the host’s full invitation link.");
+</script>
+</html>

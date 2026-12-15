@@ -82,13 +82,19 @@ def scene_report(
     rows_out: List[SceneReportRow] = []
 
     scene_indices = [i for i in range(start_b, end_b) if doc.blocks[i].type == ElementType.SCENE]
+    # Charge each physical row once, including right-only overflow.
+    counts = [0] * (len(doc.blocks) + 1)
+    for row in layout.rows:
+        idx = row.block_idx if row.block_idx >= 0 else row.right_block_idx
+        if idx >= 0:
+            counts[idx] += 1
     for s_pos, b_idx in enumerate(scene_indices):
         b = doc.blocks[b_idx]
         next_b = scene_indices[s_pos + 1] if s_pos + 1 < len(scene_indices) else end_b
         ie, loc, tod = _parse_slugline(b.display_text())
         first_row = layout.block_first_row.get(b_idx, 0)
         page_label = layout.rows[first_row].page_label if layout.rows else "1"
-        line_count = sum(1 for r in layout.rows if b_idx <= r.block_idx < next_b)
+        line_count = sum(counts[b_idx:next_b])
 
         # Auto-collect speaking cast + manually tagged breakdown cast
         cast: List[str] = []

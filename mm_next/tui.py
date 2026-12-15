@@ -112,6 +112,14 @@ MENU_SPEC: Tuple[TopMenu, ...] = (
         items=(
             MenuItem("Toggle Dual Dialogue", "column.dual_toggle", "d", "Ctrl+D"),
             MenuItem("Split Dual Dialogue", "column.dual_split", "s"),
+            MenuItem("Split Screen: Add Right Side", "split.start", "a", separator_before=True),
+            MenuItem("Pair With Next", "split.pair", "p"),
+            MenuItem("New Sync Beat", "split.beat", "b"),
+            MenuItem("Swap Sides", "split.swap", "w"),
+            MenuItem("Resume Full Width", "split.end", "r"),
+            MenuItem("Flatten Beat", "split.flatten", "f"),
+            MenuItem("Split Entire Scene", "split.scene", "e"),
+            MenuItem("Split Whole Screenplay", "split.script", "h"),
         ),
     ),
     TopMenu(
@@ -1115,6 +1123,12 @@ class MovieMasterTUI:
             self.ctrl.press_tab(reverse=False)
 
         # Column
+        elif action.startswith("split."):
+            from .split import edit_split
+            try:
+                edit_split(self.ctrl, action.split(".")[1], self.ctrl.cursor.block)
+            except ValueError as exc:
+                self.ctrl.status = str(exc)
         elif action in ("column.dual_toggle", "column.dual_split"):
             self.ctrl.toggle_dual_dialogue()
 
@@ -1457,7 +1471,9 @@ class MovieMasterTUI:
         elif not self.menu_bar.active and rows:
             cr = rows[cur_row]
             cy = 2 + (cur_row - self.top_row)
-            cx = min(w - 1, left_pad + cr.indent + max(0, self.ctrl.cursor.offset - cr.start))
+            right = cr.right_block_idx == self.ctrl.cursor.block
+            indent, start = (cr.right_indent, cr.right_start) if right else (cr.indent, cr.start)
+            cx = min(w - 1, left_pad + indent + max(0, self.ctrl.cursor.offset - start))
             try:
                 stdscr.move(cy, cx)
             except curses.error:

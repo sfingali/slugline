@@ -486,7 +486,7 @@ def build_icns(icns_path: Path) -> None:
                     stderr=subprocess.PIPE,
                 )
 
-        subprocess.run(
+        packed = subprocess.run(
             [
                 "/usr/bin/iconutil",
                 "-c",
@@ -495,10 +495,22 @@ def build_icns(icns_path: Path) -> None:
                 "-o",
                 str(icns_path),
             ],
-            check=True,
+            check=False,
             stdout=subprocess.DEVNULL,
             stderr=subprocess.PIPE,
         )
+        if packed.returncode:
+            # Some headless macOS builds reject a valid iconset. ICNS can
+            # contain the exact same PNGs as length-prefixed chunks.
+            tags = (b"icp4", b"ic11", b"icp5", b"ic12", b"ic07",
+                    b"ic13", b"ic08", b"ic14", b"ic09", b"ic10")
+            chunks = bytearray()
+            for tag, (name, px) in zip(tags, icon_specs):
+                png = (iconset_dir / name).read_bytes()
+                if not png.startswith(b"\x89PNG") or struct.unpack(">II", png[16:24]) != (px, px):
+                    raise ValueError(f"Incorrect icon dimensions for {name}")
+                chunks.extend(tag + struct.pack(">I", len(png) + 8) + png)
+            icns_path.write_bytes(b"icns" + struct.pack(">I", len(chunks) + 8) + chunks)
 
 
 # ---------------------------------------------------------------------------
@@ -702,12 +714,13 @@ exit 0
 
 def build_app(output_path: Path, project_dir: Path, python_exe: str) -> Path:
     """Create the complete Slugline.app macOS application bundle."""
-    if output_path.exists():
-        shutil.rmtree(output_path)
+    if output_path.suffix.lower() != ".app" or output_path.is_symlink() or output_path.exists():
+        raise ValueError("Choose a new, unused .app destination with --output. Existing files are preserved.")
 
     contents = output_path / "Contents"
     macos_dir = contents / "MacOS"
     resources_dir = contents / "Resources"
+    output_path.mkdir(parents=True, exist_ok=False)
     macos_dir.mkdir(parents=True, exist_ok=True)
     resources_dir.mkdir(parents=True, exist_ok=True)
 
@@ -791,7 +804,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
 
-    app_path = build_app(args.output.resolve(), default_project, args.python)
+    app_path = build_app(args.output.absolute(), default_project, args.python)
     print(f"Built macOS application bundle: {app_path}")
     print(f"  Info.plist : {app_path / 'Contents' / 'Info.plist'}")
     print(f"  AppIcon    : {app_path / 'Contents' / 'Resources' / 'AppIcon.icns'}")

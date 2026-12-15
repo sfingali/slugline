@@ -17,4 +17,4 @@ slugline = "mm_next.cli:main"
 include = ["mm_next*"]
 
 [tool.setuptools.package-data]
-mm_next = ["web_ui.html", "fonts/*.ttf", "fonts/*.TXT", "fonts/*.txt"]
+mm_next = ["web_ui.html", "room.html", "fonts/*.ttf", "fonts/*.TXT", "fonts/*.txt"]

@@ -54,7 +54,7 @@ HOLLYWOOD_REVISION_COLORS: List[Tuple[str, str]] = [
 
 
 def new_id(prefix: str = "b") -> str:
-    return f"{prefix}-{uuid.uuid4().hex[:8]}"
+    return f"{prefix}-{uuid.uuid4().hex}"
 
 
 @dataclass
@@ -131,6 +131,13 @@ class Block:
     page_break_before: bool = False
     breakdown: BreakdownData = field(default_factory=BreakdownData)
     legacy_meta: Optional[Dict[str, Any]] = None
+
+    split_group: Optional[str] = None
+    split_side: Optional[str] = None
+
+    @property
+    def column_group(self) -> Optional[str]:
+        return self.split_group or self.dual_group
 
     @property
     def text(self) -> str:
@@ -245,6 +252,7 @@ class Block:
             "revisionId": self.revision_id,
             "dualGroup": self.dual_group,
             "dualSide": self.dual_side,
+            **({"splitGroup": self.split_group, "splitSide": self.split_side} if self.split_group else {}),
             "pageBreakBefore": self.page_break_before,
             "runs": [r.to_dict() for r in self.runs],
             "breakdown": self.breakdown.to_dict(),
@@ -261,6 +269,8 @@ class Block:
             revision_id=d.get("revisionId"),
             dual_group=d.get("dualGroup"),
             dual_side=d.get("dualSide"),
+            split_group=d.get("splitGroup"),
+            split_side=d.get("splitSide"),
             page_break_before=bool(d.get("pageBreakBefore", False)),
             runs=[StyledRun.from_dict(r) for r in d.get("runs", [])],
             breakdown=BreakdownData.from_dict(d.get("breakdown")),
@@ -561,6 +571,9 @@ class Document:
             b.text = text
         if self.revision_mode and self.active_revision_id:
             b.revision_id = self.active_revision_id
+        if 0 < index <= len(self.blocks) and btype != ElementType.SCENE:
+            prev = self.blocks[index - 1]
+            b.split_group, b.split_side = prev.split_group, prev.split_side
         self.blocks.insert(index, b)
         if self.scenes_locked and btype == ElementType.SCENE:
             self.assign_locked_scene_id(index)
@@ -570,6 +583,13 @@ class Document:
         b = self.blocks[index]
         if self.scenes_locked and b.type == ElementType.SCENE and 0 < b.scene_id <= len(self.scene_registry):
             self.scene_registry[b.scene_id - 1].deleted = True
+        if b.split_group and not any(
+            x is not b and x.split_group == b.split_group and x.split_side == b.split_side
+            for x in self.blocks
+        ):
+            for x in self.blocks:
+                if x.split_group == b.split_group and x is not b:
+                    x.split_group = x.split_side = None
         del self.blocks[index]
         if not self.blocks:
             self.blocks.append(Block(type=ElementType.ACTION))
@@ -671,6 +691,14 @@ class Document:
             segments=[ActSegment.from_dict(s) for s in d.get("segments", [])],
             legacy_scr=d.get("legacySCR"),
         )
+        if len({b.id for b in doc.blocks}) != len(doc.blocks):
+            raise ValueError("Block IDs must be unique.")
+        for b in doc.blocks:
+            if b.split_group is not None and (
+                not isinstance(b.split_group, str) or not b.split_group
+                or b.split_side not in ("left", "right") or b.dual_group or b.type == ElementType.SCENE
+            ):
+                raise ValueError("Invalid split screen block.")
         return doc
 
 

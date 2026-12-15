@@ -89,6 +89,7 @@ static NSString *resolve_python(void) {
 @property (assign) int port;
 @property (copy) NSString *initialFile;
 @property (assign) BOOL serverStarted;
+@property (strong) NSMapTable<WKDownload *, NSArray<NSURL *> *> *pendingExports;
 @end
 
 @implementation SluglineAppDelegate
@@ -260,6 +261,7 @@ decisionHandler:(void (^)(WKNavigationResponsePolicy))decisionHandler {
 - (void)webView:(WKWebView *)webView
 navigationResponse:(WKNavigationResponse *)navigationResponse
 didBecomeDownload:(WKDownload *)download {
+    if (!self.pendingExports) self.pendingExports = [NSMapTable weakToStrongObjectsMapTable];
     download.delegate = self;
 }
 
@@ -272,14 +274,41 @@ completionHandler:(void (^)(NSURL * _Nullable destination))completionHandler {
         panel.nameFieldStringValue = suggestedFilename ?: @"slugline_export";
         [panel beginSheetModalForWindow:self.window completionHandler:^(NSModalResponse result) {
             if (result == NSModalResponseOK && panel.URL) {
-                // Remove existing file if user confirmed overwrite
-                [[NSFileManager defaultManager] removeItemAtURL:panel.URL error:nil];
-                completionHandler(panel.URL);
+                // Stage on the destination volume. Keep the approved original until all bytes arrive.
+                NSURL *directory = [panel.URL URLByDeletingLastPathComponent];
+                NSString *name = [NSString stringWithFormat:@".slugline-%@.part", NSUUID.UUID.UUIDString];
+                NSURL *stage = [directory URLByAppendingPathComponent:name];
+                [self.pendingExports setObject:@[stage, panel.URL] forKey:download];
+                completionHandler(stage);
             } else {
                 completionHandler(nil);
             }
         }];
     });
+}
+
+- (void)downloadDidFinish:(WKDownload *)download {
+    NSArray<NSURL *> *paths = [self.pendingExports objectForKey:download];
+    if (!paths) return;
+    [self.pendingExports removeObjectForKey:download];
+    NSFileManager *fm = NSFileManager.defaultManager;
+    NSError *error = nil;
+    if ([fm fileExistsAtPath:paths[1].path]) {
+        [fm replaceItemAtURL:paths[1] withItemAtURL:paths[0] backupItemName:nil
+                    options:0 resultingItemURL:nil error:&error];
+    } else {
+        [fm moveItemAtURL:paths[0] toURL:paths[1] error:&error];
+    }
+    if (error) [NSApp presentError:error];
+}
+
+- (void)download:(WKDownload *)download didFailWithError:(NSError *)error resumeData:(NSData *)resumeData {
+    NSArray<NSURL *> *paths = [self.pendingExports objectForKey:download];
+    if (paths) {
+        [self.pendingExports removeObjectForKey:download];
+        [NSFileManager.defaultManager removeItemAtURL:paths[0] error:nil];
+        [NSApp presentError:error];
+    }
 }
 
 // Handle <input type="file"> dialogs natively

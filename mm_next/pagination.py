@@ -134,7 +134,8 @@ def lock_current_pages(doc: Document, layout: Optional[PaginatedLayout] = None) 
     for p in layout.pages:
         first_bid = ""
         for r_idx in range(p.start_row, p.end_row):
-            bi = layout.rows[r_idx].block_idx
+            row = layout.rows[r_idx]
+            bi = row.block_idx if row.block_idx >= 0 else row.right_block_idx
             if bi >= 0:
                 first_bid = doc.blocks[bi].id
                 break
@@ -159,7 +160,7 @@ def paginate(doc: Document, lines_per_page: int = LINES_PER_PAGE) -> PaginatedLa
     if doc.pages_locked and doc.locked_pages:
         for lp in doc.locked_pages:
             if not lp.omitted:
-                anchor_map[lp.start_block_id] = lp.page_number
+                anchor_map.setdefault(lp.start_block_id, lp.page_number)
 
     page_base = 1
     page_overflow = 0
@@ -293,13 +294,13 @@ def paginate(doc: Document, lines_per_page: int = LINES_PER_PAGE) -> PaginatedLa
             active_character_name = None
 
         # --- Dual Dialogue Group ---
-        if b.dual_group:
-            gid = b.dual_group
+        if b.column_group:
+            gid = b.column_group
             left_indices: List[int] = []
             right_indices: List[int] = []
             j = i
-            while j < n and doc.blocks[j].dual_group == gid:
-                if doc.blocks[j].dual_side == "right":
+            while j < n and doc.blocks[j].column_group == gid:
+                if (doc.blocks[j].split_side or doc.blocks[j].dual_side) == "right":
                     right_indices.append(j)
                 else:
                     left_indices.append(j)
@@ -318,12 +319,26 @@ def paginate(doc: Document, lines_per_page: int = LINES_PER_PAGE) -> PaginatedLa
             right_lines = build_col_lines(right_indices, DUAL_RIGHT_GEOM)
             total_h = max(len(left_lines), len(right_lines), 1)
             gap = 1 if line > 0 else 0
-            if line + gap + total_h > lines_per_page and total_h < lines_per_page:
+            caption = bool(b.split_group and (
+                i == 0 or not doc.blocks[i - 1].split_group or not line or line >= lines_per_page
+            ))
+            if line and line + gap + total_h + int(caption) > lines_per_page and (
+                b.split_group or total_h <= lines_per_page
+            ):
                 flush_page()
+                gap = 0
+                caption = bool(b.split_group)
+            if caption:
+                if gap:
+                    add_row(-1, 0, 0, 0)
+                add_row(-1, 0, 0, 0, synthetic_text="SPLIT SCREEN / LEFT             RIGHT")
                 gap = 0
             if gap:
                 add_row(-1, 0, 0, 0)
             for row_i in range(total_h):
+                if b.split_group and line >= lines_per_page and lines_per_page > 1:
+                    flush_page()
+                    add_row(-1, 0, 0, 0, synthetic_text="SPLIT SCREEN / LEFT             RIGHT")
                 if row_i < len(left_lines):
                     l_idx, ls, le, li = left_lines[row_i]
                     rm, rc = block_rev(doc.blocks[l_idx])
@@ -348,6 +363,9 @@ def paginate(doc: Document, lines_per_page: int = LINES_PER_PAGE) -> PaginatedLa
                     right_end=re_off,
                     right_indent=ri,
                 )
+            if b.split_group and (j == n or not doc.blocks[j].split_group):
+                if line < lines_per_page:
+                    add_row(-1, 0, 0, 0, synthetic_text="END SPLIT SCREEN")
             i = j
             continue
 
@@ -473,7 +491,7 @@ def segment_page_stats(doc: Document, layout: Optional[PaginatedLayout] = None) 
             else len(doc.blocks)
         )
         pages_in_seg = {
-            r.page_index for r in layout.rows if start_b <= r.block_idx < end_b
+            r.page_index for r in layout.rows if start_b <= r.block_idx < end_b or start_b <= r.right_block_idx < end_b
         }
         stats.append(
             {
