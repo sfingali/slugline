@@ -2,6 +2,20 @@
 
 A zero-dependency, offline-first screenwriting engine, interactive curses TUI, and local Web/CRT GUI — built from the Movie Master specification (`01_software_and_code_review.md`, `02_file_format_spec.md`, `03_new_software_design_spec.md`).
 
+## Writing in parallel
+
+Try the included two-column scene from the repository root with Python 3.10 or later.
+
+```sh
+python3 moviemaster.py web examples/Night-Bus.mmx
+```
+
+- **Split screen** adds a second image to a paragraph, pairs existing action, or converts a scene or screenplay. **Cmd/Ctrl + Enter** adds a new sync beat. The terminal has the same commands under **Column**. See the [design, research and sample](docs/04_split_screen.md).
+- **Display** offers four scaled DOS surfaces and six writing views alongside the original three CRT choices. Try Beat focus with the sample scene.
+- **Backups** saves and restores MMX versions. Pass `--backup-dir` with a local or synced folder for automatic copies.
+- **Co-writing** starts with `python3 moviemaster.py web examples/Night-Bus.mmx --room`. The host prints a private link. Other computers need a private tunnel. See [displays, room setup and recovery](docs/05_displays_and_workflows.md).
+- Read the [engineering audit and validation notes](docs/06_audit.md) before production use.
+
 ## Capabilities
 
 1. **Full 10-Menu Interactive TUI (`slugline edit`)**
@@ -17,7 +31,7 @@ A zero-dependency, offline-first screenwriting engine, interactive curses TUI, a
 
 ## DOS Ritual Mode CRT Simulator (Web GUI / Slugline.app)
 
-The `CRT:` selector in DOS Ritual Mode switches between three displays (remembered between sessions):
+The display selector includes these original CRT modes alongside the [ten additional views](docs/05_displays_and_workflows.md).
 
 * **CRT: OFF** — flat, razor-sharp monochrome with no optical effects.
 * **CRT: SUBTLE** — warm lifted black level, soft phosphor glow, faint raster and gentle vignette, tuned for long sessions.
